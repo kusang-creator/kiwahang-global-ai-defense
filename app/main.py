@@ -1,0 +1,78 @@
+from typing import Literal
+
+from fastapi import FastAPI
+from pydantic import BaseModel, Field
+
+from app.database.events import log_event, get_events, log_analysis
+from app.security.detector import analyze_event
+
+app = FastAPI(title="KIWAHANG Sentinel Core")
+
+
+class SecurityEvent(BaseModel):
+    event_type: str = Field(..., min_length=1)
+    description: str = Field(..., min_length=1)
+    source: str = "unknown"
+    severity: Literal["low", "medium", "high", "critical"] = "low"
+
+
+@app.get("/")
+def home():
+    return {
+        "project": "KIWAHANG GLOBAL AI DEFENSE",
+        "status": "running",
+        "version": "0.1.0"
+    }
+
+
+@app.get("/health")
+def health():
+    return {"status": "healthy"}
+
+
+@app.get("/events")
+def read_events():
+    return {"events": get_events()}
+
+
+@app.post("/events")
+def create_event(event: SecurityEvent):
+    event_id = log_event(
+        event.event_type,
+        event.description,
+        event.source,
+        event.severity
+    )
+    return {"message": "Event saved", "event_id": event_id}
+
+
+@app.post("/analyze")
+def analyze_security_event(event: SecurityEvent):
+    result = analyze_event(
+        event.event_type,
+        event.description
+    )
+
+    event_id = log_analysis(
+        event.event_type,
+        event.description,
+        event.source,
+        result["risk_score"],
+        result["severity"],
+        result["matched_indicators"]
+    )
+
+    return {
+        **result,
+        "saved_event_id": event_id,
+        "saved": True
+    }
+
+
+@app.get("/dashboard", include_in_schema=False)
+def security_dashboard():
+    from pathlib import Path
+    from fastapi.responses import FileResponse
+
+    dashboard_file = Path(__file__).resolve().parent / "dashboard" / "index.html"
+    return FileResponse(dashboard_file)
