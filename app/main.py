@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from app.database.events import log_event, get_events, log_analysis
 from app.security.detector import analyze_event
+from app.security.intelligence import analyze_intelligence
 
 app = FastAPI(title="KIWAHANG Sentinel Core")
 
@@ -76,3 +77,25 @@ def security_dashboard():
 
     dashboard_file = Path(__file__).resolve().parent / "dashboard" / "index.html"
     return FileResponse(dashboard_file)
+@app.post("/intelligence/analyze")
+def analyze_with_intelligence(event: SecurityEvent):
+    result = analyze_intelligence(
+        event.event_type,
+        event.description
+    )
+
+    event_id = log_analysis(
+        event.event_type,
+        event.description,
+        event.source,
+        result["risk_score"],
+        result["severity"],
+        result["detected_threats"]
+    )
+
+    return {
+        **result,
+        "saved_event_id": event_id,
+        "saved": True
+    }
+
