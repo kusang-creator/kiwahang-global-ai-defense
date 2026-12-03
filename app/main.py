@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from app.database.events import log_event, get_events, log_analysis
 from app.security.detector import analyze_event
 from app.security.intelligence import analyze_intelligence
-
+from app.security.threat_intelligence import analyze_threat
 app = FastAPI(title="KIWAHANG Sentinel Core")
 
 
@@ -99,3 +99,21 @@ def analyze_with_intelligence(event: SecurityEvent):
         "saved": True
     }
 
+@app.post("/threat-intelligence/analyze")
+def analyze_with_threat_intelligence(event: SecurityEvent):
+    result = analyze_threat(event.event_type, event.description)
+
+    event_id = log_analysis(
+        event.event_type,
+        event.description,
+        event.source,
+        result["risk_score"],
+        result["severity"],
+        [item["threat"] for item in result["detected_threats"]]
+    )
+
+    return {
+        **result,
+        "saved_event_id": event_id,
+        "saved": True
+    }
