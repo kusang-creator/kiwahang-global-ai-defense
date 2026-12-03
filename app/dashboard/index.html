@@ -3,113 +3,186 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KIWAHANG Security Dashboard</title>
+<title>KIWAHANG SENTINEL v0.4</title>
+
 <style>
 * { box-sizing: border-box; }
+
 body {
     margin: 0;
-    padding: 20px;
-    background: #0b1220;
+    padding: 18px;
+    background: #080f1e;
     color: #e5e7eb;
     font-family: Arial, sans-serif;
 }
+
 header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
     gap: 12px;
-    margin-bottom: 25px;
+    margin-bottom: 22px;
 }
-h1 { font-size: 22px; margin: 0; color: #38bdf8; }
-.subtitle { color: #94a3b8; font-size: 13px; margin-top: 7px; }
+
+h1 { color: #38bdf8; font-size: 23px; margin: 0; }
+.subtitle { color: #94a3b8; font-size: 12px; margin-top: 7px; }
+
 button {
     background: #0284c7;
-    border: 0;
     color: white;
-    padding: 11px 17px;
+    border: 0;
+    padding: 12px 17px;
     border-radius: 8px;
     font-weight: bold;
 }
+
+.status { color: #4ade80; margin-bottom: 18px; font-size: 13px; }
+
 .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
 }
+
 .card {
-    background: #172033;
-    border: 1px solid #263449;
-    padding: 18px;
+    background: #172338;
+    border: 1px solid #293a52;
     border-radius: 12px;
+    padding: 17px;
 }
-.card p { color: #94a3b8; margin: 0 0 12px; font-size: 13px; }
+
+.card p { color: #94a3b8; font-size: 13px; margin: 0 0 12px; }
 .number { font-size: 28px; font-weight: bold; }
+
 .critical { color: #f87171; }
 .high { color: #fb923c; }
 .medium { color: #facc15; }
 .low { color: #4ade80; }
+
 section { margin-top: 25px; }
-h2 { font-size: 17px; margin-bottom: 14px; }
-.event {
-    background: #172033;
-    border: 1px solid #263449;
-    padding: 15px;
+h2 { font-size: 17px; margin-bottom: 13px; }
+
+.bar-row {
+    display: grid;
+    grid-template-columns: 75px 1fr 30px;
+    gap: 9px;
+    align-items: center;
+    margin: 13px 0;
+    font-size: 13px;
+}
+
+.bar-bg {
+    background: #293449;
+    height: 10px;
     border-radius: 10px;
+    overflow: hidden;
+}
+
+.bar { height: 100%; width: 0%; border-radius: 10px; }
+
+.event {
+    background: #172338;
+    border: 1px solid #293a52;
+    border-radius: 10px;
+    padding: 15px;
     margin-bottom: 10px;
     overflow-wrap: anywhere;
 }
+
+.event p { color: #cbd5e1; font-size: 13px; }
 .event small { color: #94a3b8; }
-.status { color: #4ade80; font-size: 13px; }
+
 #message { color: #94a3b8; font-size: 13px; margin-top: 12px; }
+
 footer { color: #64748b; font-size: 12px; margin-top: 30px; }
 </style>
 </head>
+
 <body>
 
 <header>
     <div>
         <h1>KIWAHANG SENTINEL</h1>
-        <div class="subtitle">GLOBAL AI DEFENSE · SECURITY DASHBOARD v0.1</div>
+        <div class="subtitle">GLOBAL AI DEFENSE · DASHBOARD v0.4</div>
     </div>
     <button onclick="loadEvents()">Refresh Data</button>
 </header>
 
-<div class="status">● Dashboard Ready</div>
+<div class="status">● Sentinel Dashboard Ready</div>
 
 <div class="grid">
     <div class="card">
         <p>Total Events</p>
         <div class="number" id="total">0</div>
     </div>
+
     <div class="card">
         <p>Critical Threats</p>
         <div class="number critical" id="critical">0</div>
     </div>
+
     <div class="card">
         <p>High Threats</p>
         <div class="number high" id="high">0</div>
     </div>
+
     <div class="card">
         <p>Medium Threats</p>
         <div class="number medium" id="medium">0</div>
     </div>
+
     <div class="card">
         <p>Low Threats</p>
         <div class="number low" id="low">0</div>
     </div>
+
+    <div class="card">
+        <p>Average Risk Score</p>
+        <div class="number" id="average">0</div>
+    </div>
 </div>
+
+<section>
+    <h2>Threat Distribution</h2>
+    <div class="card">
+        <div class="bar-row">
+            <span class="critical">Critical</span>
+            <div class="bar-bg"><div class="bar" id="criticalBar" style="background:#f87171"></div></div>
+            <span id="criticalPercent">0</span>
+        </div>
+
+        <div class="bar-row">
+            <span class="high">High</span>
+            <div class="bar-bg"><div class="bar" id="highBar" style="background:#fb923c"></div></div>
+            <span id="highPercent">0</span>
+        </div>
+
+        <div class="bar-row">
+            <span class="medium">Medium</span>
+            <div class="bar-bg"><div class="bar" id="mediumBar" style="background:#facc15"></div></div>
+            <span id="mediumPercent">0</span>
+        </div>
+
+        <div class="bar-row">
+            <span class="low">Low</span>
+            <div class="bar-bg"><div class="bar" id="lowBar" style="background:#4ade80"></div></div>
+            <span id="lowPercent">0</span>
+        </div>
+    </div>
+</section>
 
 <section>
     <h2>Threat Alert Panel</h2>
     <div id="alerts">
-        <div class="event">Loading threat alerts...</div>
+        <div class="event">Loading alerts...</div>
     </div>
 </section>
 
 <section>
     <h2>Recent Security Events</h2>
     <div id="events">
-        <div class="event">Loading security events...</div>
+        <div class="event">Loading events...</div>
     </div>
     <div id="message"></div>
 </section>
@@ -121,9 +194,11 @@ footer { color: #64748b; font-size: 12px; margin-top: 30px; }
 <script>
 async function loadEvents() {
     const list = document.getElementById("events");
+    const alerts = document.getElementById("alerts");
     const message = document.getElementById("message");
 
-    message.textContent = "Loading...";
+    message.textContent = "Loading security data...";
+
     try {
         const response = await fetch("/events");
         if (!response.ok) throw new Error("API request failed");
@@ -138,62 +213,71 @@ async function loadEvents() {
             low: 0
         };
 
+        let totalRisk = 0;
+
         events.forEach(event => {
             const level = String(event.severity || "low").toLowerCase();
             if (Object.prototype.hasOwnProperty.call(counts, level)) {
                 counts[level]++;
             }
+
+            totalRisk += Number(event.risk_score || 0);
         });
 
-        document.getElementById("total").textContent = events.length;
+        const total = events.length;
+
+        document.getElementById("total").textContent = total;
+        document.getElementById("average").textContent =
+            total ? Math.round(totalRisk / total) + "/100" : "0";
+
         Object.keys(counts).forEach(level => {
             document.getElementById(level).textContent = counts[level];
+
+            const percent = total
+                ? Math.round(counts[level] / total * 100)
+                : 0;
+
+            document.getElementById(level + "Bar").style.width = percent + "%";
+            document.getElementById(level + "Percent").textContent = percent + "%";
         });
 
-        const alerts = document.getElementById("alerts");
         alerts.replaceChildren();
 
-        const dangerousEvents = events.filter(event =>
+        const dangerous = events.filter(event =>
             ["critical", "high"].includes(
                 String(event.severity || "").toLowerCase()
             )
         );
 
-        if (dangerousEvents.length === 0) {
+        if (!dangerous.length) {
             alerts.textContent = "No critical or high threats detected.";
         } else {
-            dangerousEvents.forEach(event => {
-                const alert = document.createElement("div");
-                alert.className = "event";
+            dangerous.forEach(event => {
+                const card = document.createElement("div");
+                card.className = "event";
 
-                const title = document.createElement("strong");
-                title.textContent =
-                    String(event.severity).toUpperCase() + " ALERT: " +
-                    (event.event_type || "Unknown event");
+                const heading = document.createElement("strong");
+                heading.className = String(event.severity).toLowerCase();
+                heading.textContent =
+                    String(event.severity).toUpperCase() + " ALERT";
 
-                const score = document.createElement("p");
-                score.textContent = "Risk Score: " +
-                    (event.risk_score ?? 0) + "/100";
+                const detail = document.createElement("p");
+                detail.textContent =
+                    (event.event_type || "Unknown event") +
+                    " · Risk Score: " + (event.risk_score ?? 0) + "/100";
 
-                const timestamp = document.createElement("small");
-                timestamp.style.display = "block";
-                timestamp.textContent =
-                    "Time: " + (event.created_at || "Unknown");
+                const time = document.createElement("small");
+                time.textContent = "Time: " + (event.created_at || "Unknown");
 
-                const source = document.createElement("small");
-                source.style.display = "block";
-                source.textContent =
-                    "Source: " + (event.source || "unknown");
-
-                alert.append(title, score, timestamp, source);
-                alerts.appendChild(alert);
+                card.append(heading, detail, time);
+                alerts.appendChild(card);
             });
         }
 
         list.replaceChildren();
 
-        if (events.length === 0) {
-            list.textContent = "No security events recorded yet.";
+        if (!total) {
+            list.textContent = "No security events recorded.";
         } else {
             events.forEach(event => {
                 const card = document.createElement("div");
@@ -202,14 +286,14 @@ async function loadEvents() {
                 const heading = document.createElement("strong");
                 heading.textContent = event.event_type || "Unknown event";
 
-                const severity = document.createElement("div");
+                const severity = document.createElement("p");
                 severity.className = String(event.severity || "low").toLowerCase();
-                severity.textContent = "Severity: " + (event.severity || "low").toUpperCase();
+                severity.textContent =
+                    "Severity: " + String(event.severity || "low").toUpperCase();
 
-                const risk = document.createElement("div");
-                risk.textContent = "Risk Score: " + (event.risk_score ?? 0) + "/100";
-                risk.style.fontWeight = "bold";
-                risk.style.margin = "8px 0";
+                const score = document.createElement("p");
+                score.textContent =
+                    "Risk Score: " + (event.risk_score ?? 0) + "/100";
 
                 const description = document.createElement("p");
                 description.textContent = event.description || "";
@@ -220,14 +304,15 @@ async function loadEvents() {
                     " · ID: " + event.id +
                     " · " + (event.created_at || "");
 
-                card.append(heading, severity, risk, description, details);
+                card.append(heading, severity, score, description, details);
                 list.appendChild(card);
             });
         }
 
-        message.textContent = "Data updated successfully.";
+        message.textContent = "Security data updated successfully.";
+
     } catch (error) {
-        list.textContent = "Could not load events. Check that the API server is running.";
+        list.textContent = "Could not load events. Check API server.";
         message.textContent = error.message;
     }
 }
