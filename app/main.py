@@ -32,8 +32,9 @@ def health():
 
 
 @app.get("/events")
-def read_events():
-    return {"events": get_events()}
+def read_events(severity: Literal["low", "medium", "high", "critical"] | None = None):
+    events = get_events()
+    return {"events": [event for event in events if severity is None or event["severity"] == severity]}
 
 
 @app.post("/events")

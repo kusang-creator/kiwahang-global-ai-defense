@@ -181,6 +181,14 @@ footer { color: #64748b; font-size: 12px; margin-top: 30px; }
 
 <section>
     <h2>Recent Security Events</h2>
+    <label for="severityFilter">Filter by Severity:</label>
+    <select id="severityFilter" onchange="loadEvents()">
+        <option value="all">All Events</option>
+        <option value="critical">Critical</option>
+        <option value="high">High</option>
+        <option value="medium">Medium</option>
+        <option value="low">Low</option>
+    </select>
     <div id="events">
         <div class="event">Loading events...</div>
     </div>
@@ -225,6 +233,11 @@ async function loadEvents() {
         });
 
         const total = events.length;
+
+        const selectedSeverity = document.getElementById("severityFilter").value;
+        const filteredEvents = selectedSeverity === "all"
+            ? events
+            : events.filter(event => String(event.severity || "low").toLowerCase() === selectedSeverity);
 
         document.getElementById("total").textContent = total;
         document.getElementById("average").textContent =
@@ -276,10 +289,12 @@ async function loadEvents() {
 
         list.replaceChildren();
 
-        if (!total) {
-            list.textContent = "No security events recorded.";
+        if (!filteredEvents.length) {
+            list.textContent = selectedSeverity === "all"
+                ? "No security events recorded."
+                : "No " + selectedSeverity.toUpperCase() + " events found.";
         } else {
-            events.forEach(event => {
+            filteredEvents.forEach(event => {
                 const card = document.createElement("div");
                 card.className = "event";
 
