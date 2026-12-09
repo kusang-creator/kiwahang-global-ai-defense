@@ -7,6 +7,8 @@ def analyze_event(event_type, description):
     return {
         "risk_score": result["risk_score"],
         "severity": result["severity"],
+        "confidence_score": result["confidence_score"],
+        "confidence_level": result["confidence_level"],
         "matched_indicators": [
             item["threat"]
             for item in result["detected_threats"]
