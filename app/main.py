@@ -1,13 +1,15 @@
 from typing import Literal
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app.database.events import log_event, get_events, log_analysis
+from app.database.events import log_event, get_events, log_analysis, get_event_by_id
 from app.security.detector import analyze_event
 from app.security.intelligence import analyze_intelligence
 from app.security.threat_intelligence import analyze_threat
 app = FastAPI(title="KIWAHANG Sentinel Core")
+app.mount("/static", StaticFiles(directory="app/dashboard"), name="static")
 
 
 class SecurityEvent(BaseModel):
@@ -35,6 +37,15 @@ def health():
 def read_events(severity: Literal["low", "medium", "high", "critical"] | None = None):
     events = get_events()
     return {"events": [event for event in events if severity is None or event["severity"] == severity]}
+
+
+@app.get("/events/{event_id}")
+def read_event_details(event_id: int):
+    event = get_event_by_id(event_id)
+    if event is None:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Security event not found")
+    return {"event": event}
 
 
 @app.post("/events")

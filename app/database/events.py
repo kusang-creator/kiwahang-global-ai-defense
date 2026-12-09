@@ -72,3 +72,33 @@ def log_analysis(event_type, description, source, risk_score, severity, matched_
         return cursor.lastrowid
     finally:
         connection.close()
+
+
+
+def get_event_by_id(event_id):
+    connection = get_connection()
+
+    try:
+        row = connection.execute(
+            "SELECT * FROM security_events WHERE id = ?",
+            (event_id,)
+        ).fetchone()
+
+        if row is None:
+            return None
+
+        event = dict(row)
+        description = event["description"]
+        event["risk_score"] = 0
+
+        if description.startswith("Risk score: "):
+            try:
+                event["risk_score"] = int(
+                    description.split(";", 1)[0].replace("Risk score: ", "")
+                )
+            except ValueError:
+                pass
+
+        return event
+    finally:
+        connection.close()
