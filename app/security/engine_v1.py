@@ -1,3 +1,4 @@
+
 import re
 
 THREAT_RULES = {
@@ -46,6 +47,18 @@ THREAT_RULES = {
     },
 }
 
+BENIGN_CONTEXT = [
+    r"\btutorial\b",
+    r"\bdocumentation\b",
+    r"\bdocumented\b",
+    r"\bguide\b",
+    r"\bexplains?\b",
+    r"\bsyntax\b",
+    r"\beducational\b",
+    r"\bfor\s+example\b",
+    r"\bexample\s+of\b",
+]
+
 
 def get_severity(score):
     if score >= 80:
@@ -59,16 +72,45 @@ def get_severity(score):
 
 def analyze_engine(event_type, description):
     text = f"{event_type} {description}".lower()
+
+    incident_context = [
+        r"\bdetected\b",
+        r"\bconfirmed\b",
+        r"\bsuspicious\b",
+        r"\battack\b",
+        r"\bincident\b",
+        r"\bmalicious\b",
+        r"\bexploit\b",
+        r"\bunauthorized\b",
+        r"\bblocked\b",
+        r"\balert\b",
+    ]
+
+    has_benign_context = any(
+        re.search(pattern, text, re.IGNORECASE)
+        for pattern in BENIGN_CONTEXT
+    )
+
+    has_incident_context = any(
+        re.search(pattern, text, re.IGNORECASE)
+        for pattern in incident_context
+    )
+
+    if has_benign_context and not has_incident_context:
+        return {
+            "risk_score": 0,
+            "severity": "low",
+            "detected_threats": [],
+        }
     detected = []
 
     for name, rule in THREAT_RULES.items():
-        matched_patterns = [
-            pattern
+        matched = any(
+            re.search(pattern, text, re.IGNORECASE)
             for pattern in rule["patterns"]
-            if re.search(pattern, text, re.IGNORECASE)
-        ]
+        )
 
-        if matched_patterns:
+        if matched:
             detected.append({
                 "threat": name,
                 "score": rule["score"],
@@ -85,3 +127,4 @@ def analyze_engine(event_type, description):
         "severity": get_severity(risk_score),
         "detected_threats": detected,
     }
+
