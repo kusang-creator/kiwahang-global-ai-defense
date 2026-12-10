@@ -3,17 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KIWAHANG SENTINEL v0.9</title>
+<title>KIWAHANG SENTINEL v1.0</title>
 
-<link rel="stylesheet" href="/static/v09.css?v=9">
+<link rel="stylesheet" href="/static/v10.css?v=12">
 </head>
 
 <body>
 
-<header>
+<nav class="top-nav" aria-label="Dashboard navigation">
+    <a class="nav-link" href="#overview">Overview</a>
+    <a class="nav-link" href="#distribution">Threats</a>
+    <a class="nav-link" href="#events-section">Events</a>
+    <a class="nav-link" href="#intelligence">Intelligence</a>
+    <a class="nav-link" href="#analytics">Analytics</a>
+</nav>
+
+<header id="overview">
     <div>
         <h1>KIWAHANG SENTINEL</h1>
-        <div class="subtitle">GLOBAL AI DEFENSE · DASHBOARD v0.9</div>
+        <div class="subtitle">GLOBAL AI DEFENSE · SECURITY OPERATIONS CENTER v1.0</div>
     </div>
     <button onclick="loadEvents()">Refresh Data</button>
 </header>
@@ -52,7 +60,7 @@
     </div>
 </div>
 
-<section>
+<section id="distribution">
     <h2>Threat Distribution</h2>
     <div class="card">
         <div class="bar-row">
@@ -81,30 +89,45 @@
     </div>
 </section>
 
-<section>
+<section id="alerts-section">
     <h2>Threat Alert Panel</h2>
     <div id="alerts">
         <div class="event">Loading alerts...</div>
     </div>
 </section>
 
-<section>
+<section id="events-section">
     <h2>Recent Security Events</h2>
-    <label for="severityFilter">Filter by Severity:</label>
-    <select id="severityFilter" onchange="loadEvents()">
+    <div class="event-toolbar">
+        <div class="search-box">
+            <label for="eventSearch">Search Security Events</label>
+            <input
+                type="search"
+                id="eventSearch"
+                placeholder="Search event, description, source or ID..."
+                autocomplete="off"
+                oninput="renderEventList()">
+        </div>
+
+        <div class="severity-filter">
+            <label for="severityFilter">Filter by Severity:</label>
+            <select id="severityFilter" onchange="renderEventList()">
+
         <option value="all">All Events</option>
         <option value="critical">Critical</option>
         <option value="high">High</option>
         <option value="medium">Medium</option>
         <option value="low">Low</option>
-    </select>
+            </select>
+        </div>
+    </div>
     <div id="events">
         <div class="event">Loading events...</div>
     </div>
     <div id="message"></div>
 </section>
 
-<section class="intel-grid">
+<section class="intel-grid" id="intelligence">
     <div class="map-panel">
         <h2>Global Threat Intelligence</h2>
         <div class="status">SCHEMATIC VIEW · NO LIVE THREAT FEED</div>
@@ -135,7 +158,7 @@
     </div>
 </section>
 
-<section class="analytics-grid">
+<section class="analytics-grid" id="analytics">
     <div class="metric-card">
         <h2>Advanced Analytics</h2>
         <p>Recorded Security Events</p>
@@ -167,6 +190,79 @@
 </footer>
 
 <script>
+
+let securityEvents = [];
+
+function renderEventList() {
+    const list = document.getElementById("events");
+    const severityFilter = document.getElementById("severityFilter");
+    const searchInput = document.getElementById("eventSearch");
+
+    const selectedSeverity = severityFilter.value;
+    const searchTerm = searchInput.value.trim().toLowerCase();
+
+    const filteredEvents = securityEvents.filter(event => {
+        const severity = String(event.severity || "low").toLowerCase();
+
+        const matchesSeverity =
+            selectedSeverity === "all" || severity === selectedSeverity;
+
+        const searchableText = [
+            event.event_type,
+            event.description,
+            event.source,
+            event.id,
+            event.risk_score,
+            event.severity,
+            event.created_at
+        ].join(" ").toLowerCase();
+
+        return matchesSeverity && searchableText.includes(searchTerm);
+    });
+
+    list.replaceChildren();
+
+    if (!filteredEvents.length) {
+        if (!securityEvents.length) {
+            list.textContent = "No security events recorded.";
+        } else if (searchTerm) {
+            list.textContent = "No events match your search and severity filter.";
+        } else {
+            list.textContent = "No " + selectedSeverity.toUpperCase() + " events found.";
+        }
+        return;
+    }
+
+    filteredEvents.forEach(event => {
+        const card = document.createElement("div");
+        card.className = "event";
+
+        const heading = document.createElement("strong");
+        heading.textContent = event.event_type || "Unknown event";
+
+        const severity = document.createElement("p");
+        severity.className = String(event.severity || "low").toLowerCase();
+        severity.textContent =
+            "Severity: " + String(event.severity || "low").toUpperCase();
+
+        const score = document.createElement("p");
+        score.textContent =
+            "Risk Score: " + (event.risk_score ?? 0) + "/100";
+
+        const description = document.createElement("p");
+        description.textContent = event.description || "";
+
+        const details = document.createElement("small");
+        details.textContent =
+            "Source: " + (event.source || "unknown") +
+            " · ID: " + event.id +
+            " · " + (event.created_at || "");
+
+        card.append(heading, severity, score, description, details);
+        list.appendChild(card);
+    });
+}
+
 async function loadEvents() {
     const list = document.getElementById("events");
     const alerts = document.getElementById("alerts");
@@ -179,7 +275,8 @@ async function loadEvents() {
         if (!response.ok) throw new Error("API request failed");
 
         const data = await response.json();
-        const events = data.events || [];
+        securityEvents = data.events || [];
+        const events = securityEvents;
 const trendChart = document.getElementById("trendChart");
 trendChart.replaceChildren();
 
@@ -255,11 +352,6 @@ days.forEach(day => {
 
         const total = events.length;
 
-        const selectedSeverity = document.getElementById("severityFilter").value;
-        const filteredEvents = selectedSeverity === "all"
-            ? events
-            : events.filter(event => String(event.severity || "low").toLowerCase() === selectedSeverity);
-
         document.getElementById("total").textContent = total;
         document.getElementById("average").textContent =
             total ? Math.round(totalRisk / total) + "/100" : "0";
@@ -314,42 +406,7 @@ document.getElementById("analyticsDanger").textContent =
             });
         }
 
-        list.replaceChildren();
-
-        if (!filteredEvents.length) {
-            list.textContent = selectedSeverity === "all"
-                ? "No security events recorded."
-                : "No " + selectedSeverity.toUpperCase() + " events found.";
-        } else {
-            filteredEvents.forEach(event => {
-                const card = document.createElement("div");
-                card.className = "event";
-
-                const heading = document.createElement("strong");
-                heading.textContent = event.event_type || "Unknown event";
-
-                const severity = document.createElement("p");
-                severity.className = String(event.severity || "low").toLowerCase();
-                severity.textContent =
-                    "Severity: " + String(event.severity || "low").toUpperCase();
-
-                const score = document.createElement("p");
-                score.textContent =
-                    "Risk Score: " + (event.risk_score ?? 0) + "/100";
-
-                const description = document.createElement("p");
-                description.textContent = event.description || "";
-
-                const details = document.createElement("small");
-                details.textContent =
-                    "Source: " + (event.source || "unknown") +
-                    " · ID: " + event.id +
-                    " · " + (event.created_at || "");
-
-                card.append(heading, severity, score, description, details);
-                list.appendChild(card);
-            });
-        }
+        renderEventList();
 
         message.textContent = "Security data updated successfully.";
 

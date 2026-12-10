@@ -49,6 +49,15 @@ THREAT_RULES = {
         "confidence": 85,
         "description": "Possible credential exposure indicator detected",
     },
+    "phishing": {
+        "patterns": [
+            r"\bverify\s+your\s+(?:account|password)\b",
+            r"\b(?:steal|harvest)\s+(?:login\s+)?credentials\b",
+        ],
+        "score": 70,
+        "confidence": 80,
+        "description": "Possible phishing or credential theft indicator detected",
+    },
 }
 
 BENIGN_CONTEXT = [
