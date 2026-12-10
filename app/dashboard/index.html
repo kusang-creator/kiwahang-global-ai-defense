@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KIWAHANG SENTINEL v1.0</title>
 
-<link rel="stylesheet" href="/static/v10.css?v=12">
+<link rel="stylesheet" href="/static/v10.css?v=13">
 </head>
 
 <body>
@@ -125,6 +125,69 @@
         <div class="event">Loading events...</div>
     </div>
     <div id="message"></div>
+</section>
+
+<section id="investigationPanel" class="investigation-panel" hidden>
+    <div class="investigation-header">
+        <h2>Security Event Investigation</h2>
+        <button type="button" class="investigation-close"
+                onclick="closeInvestigation()">Close</button>
+    </div>
+
+    <div class="investigation-grid">
+        <div class="investigation-field">
+            <label>Event ID</label>
+            <p id="investigationEventId">—</p>
+        </div>
+        <div class="investigation-field">
+            <label>Event Type</label>
+            <p id="investigationEventType">—</p>
+        </div>
+        <div class="investigation-field">
+            <label>Severity</label>
+            <p id="investigationSeverity">—</p>
+        </div>
+        <div class="investigation-field">
+            <label>Investigation Status</label>
+            <select id="investigationStatus">
+                <option value="New">New</option>
+                <option value="Investigating">Investigating</option>
+                <option value="Resolved">Resolved</option>
+            </select>
+        </div>
+        <div class="investigation-field full-width">
+            <label>Event Description / Detection Context</label>
+            <p id="investigationDescription">—</p>
+        </div>
+        <div class="investigation-field">
+            <label>Assigned Analyst</label>
+            <input id="investigationAssigned" type="text"
+                   placeholder="Analyst name">
+        </div>
+        <div class="investigation-field">
+            <label>Investigation Summary</label>
+            <input id="investigationSummary" type="text"
+                   placeholder="Investigation findings">
+        </div>
+        <div class="investigation-field full-width">
+            <label>Investigation Note</label>
+            <textarea id="investigationNote" maxlength="500" rows="4"
+                      placeholder="Write an investigation update (max 500 characters)..."></textarea>
+        </div>
+    </div>
+
+    <div class="investigation-actions">
+        <button type="button" onclick="saveInvestigation()">
+            Save Investigation
+        </button>
+    </div>
+
+    <div id="investigationMessage"></div>
+
+    <div class="investigation-history">
+        <h3>Investigation History</h3>
+        <div id="investigationHistory">No history available.</div>
+    </div>
 </section>
 
 <section class="intel-grid" id="intelligence">
@@ -258,9 +321,150 @@ function renderEventList() {
             " · ID: " + event.id +
             " · " + (event.created_at || "");
 
-        card.append(heading, severity, score, description, details);
+        const investigateButton = document.createElement("button");
+        investigateButton.type = "button";
+        investigateButton.className = "investigate-button";
+        investigateButton.textContent = "Investigate";
+        investigateButton.addEventListener("click", () => {
+            openInvestigation(event.id);
+        });
+
+        card.append(
+            heading, severity, score, description, details,
+            investigateButton
+        );
         list.appendChild(card);
     });
+}
+
+
+let currentInvestigationId = null;
+
+async function openInvestigation(eventId) {
+    const panel = document.getElementById("investigationPanel");
+    const message = document.getElementById("investigationMessage");
+    const historyBox = document.getElementById("investigationHistory");
+
+    currentInvestigationId = eventId;
+    panel.hidden = false;
+    message.textContent = "Loading investigation...";
+    historyBox.textContent = "Loading history...";
+
+    try {
+        const response = await fetch(
+            "/events/" + encodeURIComponent(eventId) + "/investigation"
+        );
+
+        if (!response.ok) {
+            throw new Error("Could not load investigation details.");
+        }
+
+        const data = await response.json();
+        const item = data.investigation;
+
+        document.getElementById("investigationEventId").textContent =
+            item.id ?? "—";
+        document.getElementById("investigationEventType").textContent =
+            item.event_type || "Unknown";
+        document.getElementById("investigationSeverity").textContent =
+            String(item.severity || "unknown").toUpperCase();
+        document.getElementById("investigationDescription").textContent =
+            item.description || "No description available.";
+
+        document.getElementById("investigationStatus").value =
+            item.status || "New";
+        document.getElementById("investigationAssigned").value =
+            item.assigned_to || "";
+        document.getElementById("investigationSummary").value =
+            item.summary || "";
+        document.getElementById("investigationNote").value = "";
+
+        historyBox.replaceChildren();
+
+        if (!item.history || item.history.length === 0) {
+            historyBox.textContent = "No investigation history recorded.";
+        } else {
+            item.history.forEach(entry => {
+                const row = document.createElement("div");
+                row.className = "history-item";
+
+                const transition = document.createElement("strong");
+                transition.textContent =
+                    (entry.old_status || "Initial") + " → " +
+                    entry.new_status;
+
+                const note = document.createElement("p");
+                note.textContent = entry.note || "No note provided.";
+
+                const time = document.createElement("small");
+                time.textContent = entry.changed_at || "";
+
+                row.append(transition, note, time);
+                historyBox.appendChild(row);
+            });
+        }
+
+        message.textContent = "Investigation details loaded.";
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    } catch (error) {
+        message.textContent = error.message;
+        historyBox.textContent = "History could not be loaded.";
+    }
+}
+
+function closeInvestigation() {
+    document.getElementById("investigationPanel").hidden = true;
+    currentInvestigationId = null;
+}
+
+async function saveInvestigation() {
+    const message = document.getElementById("investigationMessage");
+
+    if (currentInvestigationId === null) {
+        message.textContent = "Open an event before saving.";
+        return;
+    }
+
+    const noteField = document.getElementById("investigationNote");
+    const note = noteField.value.trim();
+
+    if (note.length > 500) {
+        message.textContent = "Investigation note must be 500 characters or fewer.";
+        return;
+    }
+
+    const payload = {
+        status: document.getElementById("investigationStatus").value,
+        assigned_to: document.getElementById("investigationAssigned").value.trim() || null,
+        summary: document.getElementById("investigationSummary").value.trim() || null,
+        note: note || null
+    };
+
+    message.textContent = "Saving investigation...";
+
+    try {
+        const response = await fetch(
+            "/events/" + encodeURIComponent(currentInvestigationId) + "/investigation",
+            {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Investigation update failed.");
+        }
+
+        message.textContent = "Investigation saved successfully.";
+        await openInvestigation(currentInvestigationId);
+
+    } catch (error) {
+        message.textContent = error.message;
+    }
 }
 
 async function loadEvents() {

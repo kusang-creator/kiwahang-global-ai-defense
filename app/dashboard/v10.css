@@ -397,3 +397,139 @@ footer {
         font-size: 14px;
     }
 }
+
+
+/* KIWAHANG SECURITY EVENT INVESTIGATION v1.0 */
+
+.investigation-panel {
+    margin-top: 22px;
+    padding: 22px;
+    background: linear-gradient(145deg, #17263c, #101a2b);
+    border: 1px solid rgba(53, 217, 245, .3);
+    border-radius: 16px;
+    box-shadow: 0 12px 35px #0004;
+}
+
+.investigation-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.investigation-header h2 {
+    margin: 0;
+    color: var(--cyan);
+}
+
+.investigation-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.investigation-field {
+    min-width: 0;
+    padding: 14px;
+    background: rgba(7, 13, 25, .55);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    overflow-wrap: anywhere;
+}
+
+.investigation-field.full-width {
+    grid-column: 1 / -1;
+}
+
+.investigation-field label {
+    display: block;
+    margin: 0 0 7px;
+    color: var(--cyan);
+    font-weight: 700;
+}
+
+.investigation-field p {
+    margin: 0;
+    font-size: 13px;
+}
+
+.investigation-panel input,
+.investigation-panel select,
+.investigation-panel textarea {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 12px;
+    color: var(--text);
+    background: #0b1930;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font: inherit;
+    font-size: 13px;
+}
+
+.investigation-panel textarea {
+    min-height: 85px;
+    resize: vertical;
+}
+
+.investigation-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.investigation-close {
+    color: var(--text);
+    background: #26364d;
+    box-shadow: none;
+}
+
+.investigation-history {
+    margin-top: 22px;
+}
+
+.investigation-history h3 {
+    color: var(--cyan);
+    font-size: 14px;
+}
+
+.history-item {
+    margin: 10px 0;
+    padding: 13px;
+    background: rgba(7, 13, 25, .55);
+    border-left: 3px solid var(--cyan);
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+}
+
+.history-item p {
+    margin: 5px 0;
+    font-size: 12px;
+}
+
+.investigate-button {
+    margin-top: 10px;
+    padding: 9px 13px;
+    font-size: 11px;
+}
+
+@media (max-width: 600px) {
+    .investigation-panel {
+        padding: 14px;
+    }
+
+    .investigation-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .investigation-field.full-width {
+        grid-column: auto;
+    }
+
+    .investigation-actions button {
+        width: 100%;
+    }
+}
