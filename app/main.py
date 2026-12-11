@@ -2,8 +2,9 @@ from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, validator
 
+from app.database.init_db import initialize_database
 from app.database.events import (
     log_event,
     get_events,
@@ -20,21 +21,41 @@ from app.security.threat_intelligence import analyze_threat
 
 
 app = FastAPI(title="KIWAHANG Sentinel Core")
+
+
+@app.on_event("startup")
+def startup_database():
+    initialize_database()
+
 app.mount("/static", StaticFiles(directory="app/dashboard"), name="static")
 
 
 class SecurityEvent(BaseModel):
-    event_type: str = Field(..., min_length=1)
-    description: str = Field(..., min_length=1)
-    source: str = "unknown"
+    event_type: str = Field(..., min_length=1, max_length=100)
+    description: str = Field(..., min_length=1, max_length=5000)
+    source: str = Field(default="unknown", min_length=1, max_length=100)
     severity: Literal["low", "medium", "high", "critical"] = "low"
+
+    @validator("event_type", "description", "source")
+    def validate_required_text(cls, value):
+        value = value.strip()
+        if not value:
+            raise ValueError("This field must not be empty")
+        return value
 
 
 class InvestigationUpdate(BaseModel):
     status: Literal["New", "Investigating", "Resolved"]
     note: str | None = Field(default=None, max_length=500)
-    assigned_to: str | None = None
-    summary: str | None = None
+    assigned_to: str | None = Field(default=None, max_length=100)
+    summary: str | None = Field(default=None, max_length=1000)
+
+    @validator("note", "assigned_to", "summary", pre=True)
+    def normalize_optional_text(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+            return value or None
+        return value
 
 
 @app.get("/")
