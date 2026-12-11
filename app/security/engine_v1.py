@@ -25,7 +25,6 @@ THREAT_RULES = {
         "patterns": [
             r";\s*cat\s+/etc/passwd",
             r"\|\s*whoami\b",
-            r"\bping\s+-c\s+\d+",
         ],
         "score": 70,
         "confidence": 85,
@@ -86,6 +85,13 @@ INCIDENT_CONTEXT = [
 ]
 
 
+DIRECTORY_TRAVERSAL_BENIGN_CONTEXT = [
+    r"\bdeveloper\s+configured\b",
+    r"\bproject\s+folder\b",
+    r"\brelative\s+path\b",
+]
+
+
 def get_severity(score):
     if score >= 80:
         return "critical"
@@ -139,6 +145,16 @@ def analyze_engine(event_type, description):
                 break
 
         if matched_pattern:
+            if (
+                name == "directory_traversal"
+                and not has_incident_context
+                and any(
+                    re.search(pattern, text, re.IGNORECASE)
+                    for pattern in DIRECTORY_TRAVERSAL_BENIGN_CONTEXT
+                )
+            ):
+                continue
+
             confidence = rule["confidence"]
 
             if has_incident_context:

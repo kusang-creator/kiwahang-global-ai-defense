@@ -59,5 +59,66 @@ class TestThreatDetectionEngine(unittest.TestCase):
         self.assertEqual(result["risk_score"], 70)
 
 
+    def test_normal_ping_is_not_command_injection(self):
+        result = analyze_engine(
+            "normal_command",
+            "Please run ping -c 4 127.0.0.1"
+        )
+        self.assertEqual(result["risk_score"], 0)
+        self.assertNotIn(
+            "command_injection",
+            [item["threat"] for item in result["detected_threats"]]
+        )
+
+    def test_command_injection_patterns_still_detected(self):
+        for description in [
+            "Malicious command detected: ; cat /etc/passwd",
+            "Suspicious command detected: | whoami",
+        ]:
+            with self.subTest(description=description):
+                result = analyze_engine("security_alert", description)
+                self.assertIn(
+                    "command_injection",
+                    [item["threat"] for item in result["detected_threats"]]
+                )
+
+
+    def test_developer_configured_path_is_not_traversal(self):
+        result = analyze_engine(
+            "normal_text",
+            "A developer configured ../../assets/images for the application."
+        )
+        self.assertEqual(result["risk_score"], 0)
+        self.assertNotIn(
+            "directory_traversal",
+            [item["threat"] for item in result["detected_threats"]]
+        )
+
+    def test_project_folder_path_is_not_traversal(self):
+        result = analyze_engine(
+            "normal_text",
+            "My project folder contains ../../backup/data.txt"
+        )
+        self.assertEqual(result["risk_score"], 0)
+        self.assertNotIn(
+            "directory_traversal",
+            [item["threat"] for item in result["detected_threats"]]
+        )
+
+    def test_unauthorized_path_traversal_is_still_detected(self):
+        result = analyze_engine(
+            "security_alert",
+            "Unauthorized access attempt using ../../config/secrets.json"
+        )
+        self.assertEqual(result["risk_score"], 60)
+        self.assertIn(
+            "directory_traversal",
+            [item["threat"] for item in result["detected_threats"]]
+        )
+
+
+
+
+
 if __name__ == "__main__":
     unittest.main()

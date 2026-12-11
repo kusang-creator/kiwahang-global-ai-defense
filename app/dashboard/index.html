@@ -193,7 +193,7 @@
 <section class="intel-grid" id="intelligence">
     <div class="map-panel">
         <h2>Global Threat Intelligence</h2>
-        <div class="status">SCHEMATIC VIEW · NO LIVE THREAT FEED</div>
+        <div class="status">LOCAL EVENT FEED · NOT GEOLOCATED</div>
 
         <svg viewBox="0 0 600 280" width="100%" role="img"
              aria-label="Illustrative global network map">
@@ -217,7 +217,8 @@
             </g>
         </svg>
 
-        <p>Illustrative network visualization. No real-time attack locations are being monitored.</p>
+        <p>Illustrative network diagram. The event feed below displays locally recorded security events, not geographic attack locations.</p>
+        <div id="localThreatFeed"><p>Loading local security events...</p></div>
     </div>
 </section>
 
@@ -467,6 +468,55 @@ async function saveInvestigation() {
     }
 }
 
+function renderLocalThreatFeed(events) {
+    const feed = document.getElementById("localThreatFeed");
+    if (!feed) return;
+
+    feed.replaceChildren();
+
+    const latest = events.slice(0, 8);
+
+    if (!latest.length) {
+        const empty = document.createElement("p");
+        empty.textContent = "No local security events recorded.";
+        feed.appendChild(empty);
+        return;
+    }
+
+    latest.forEach(event => {
+        const level = String(event.severity || "low").toLowerCase();
+
+        const colors = {
+            critical: "#ef4444",
+            high: "#f97316",
+            medium: "#eab308",
+            low: "#22c55e"
+        };
+
+        const item = document.createElement("div");
+        item.style.cssText =
+            "margin:10px 0;padding:12px;" +
+            "background:#10223a;border-radius:8px;" +
+            "border-left:4px solid " + (colors[level] || "#64748b") + ";";
+
+        const heading = document.createElement("strong");
+        heading.textContent =
+            level.toUpperCase() + " · " +
+            (event.event_type || "Unknown event");
+
+        const detail = document.createElement("p");
+        detail.textContent =
+            "Source: " + (event.source || "Unknown") +
+            " · Risk: " + Number(event.risk_score || 0) + "/100";
+
+        const time = document.createElement("small");
+        time.textContent = "Recorded: " + (event.created_at || "Unknown");
+
+        item.append(heading, detail, time);
+        feed.appendChild(item);
+    });
+}
+
 async function loadEvents() {
     const list = document.getElementById("events");
     const alerts = document.getElementById("alerts");
@@ -481,6 +531,7 @@ async function loadEvents() {
         const data = await response.json();
         securityEvents = data.events || [];
         const events = securityEvents;
+        renderLocalThreatFeed(events);
 const trendChart = document.getElementById("trendChart");
 trendChart.replaceChildren();
 
