@@ -47,5 +47,17 @@ class TestDetectionEngineV2(unittest.TestCase):
         )
 
 
+
+    def test_structured_sql_injection_is_not_hidden_by_tutorial_context(self):
+        result = analyze_engine(
+            "web_request",
+            "tutorial: UNION SELECT username,password FROM users"
+        )
+        self.assertEqual(result["risk_score"], 80)
+        self.assertIn(
+            "sql_injection",
+            [item["threat"] for item in result["detected_threats"]]
+        )
+
 if __name__ == "__main__":
     unittest.main()

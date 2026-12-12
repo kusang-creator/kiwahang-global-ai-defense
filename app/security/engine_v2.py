@@ -160,7 +160,15 @@ def analyze_engine(event_type, description):
             rule.get("benign_context", [])
         )
 
-        if benign_context and not incident_context:
+        if name == "sql_injection":
+            structured_sql = bool(re.search(
+                r"\bunion\s+select\b.{0,120}\bfrom\s+[a-z_][a-z0-9_]*\b",
+                text,
+                re.IGNORECASE
+            ))
+            if benign_context and not incident_context and not structured_sql:
+                continue
+        elif benign_context and not incident_context:
             continue
 
         confidence = rule["confidence"]
