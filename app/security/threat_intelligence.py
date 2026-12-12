@@ -1,4 +1,4 @@
-from app.security.engine_v1 import analyze_engine
+from app.security.engine_v2 import analyze_engine
 
 
 def analyze_threat(event_type, description):
