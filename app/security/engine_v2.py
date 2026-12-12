@@ -139,56 +139,80 @@ def get_confidence_level(score):
 
 
 def analyze_engine(event_type, description):
-    text = normalize_text(event_type, description)
-    incident_context = has_context(text, INCIDENT_CONTEXT)
+    event_context = normalize_text(event_type, "")
+    description_text = normalize_text("", description)
+
+    sentences = [
+        sentence.strip()
+        for sentence in re.split(r"(?<=[.!?])\s+|\n+", description_text)
+        if sentence.strip()
+    ]
+
+    if not sentences:
+        sentences = [""]
 
     detected = []
 
     for name, rule in THREAT_RULES.items():
-        matched_pattern = None
+        detection = None
 
-        for pattern in rule["patterns"]:
-            if re.search(pattern, text, re.IGNORECASE):
-                matched_pattern = pattern
-                break
+        for sentence in sentences:
+            context_text = f"{event_context} {sentence}".strip()
 
-        if not matched_pattern:
-            continue
+            matched_pattern = None
 
-        benign_context = has_context(
-            text,
-            rule.get("benign_context", [])
-        )
+            for pattern in rule["patterns"]:
+                if re.search(pattern, context_text, re.IGNORECASE):
+                    matched_pattern = pattern
+                    break
 
-        if name == "sql_injection":
-            structured_sql = bool(re.search(
-                r"\bunion\s+select\b.{0,120}\bfrom\s+[a-z_][a-z0-9_]*\b",
-                text,
-                re.IGNORECASE
-            ))
+            if not matched_pattern:
+                continue
+
+            benign_context = has_context(
+                context_text,
+                rule.get("benign_context", [])
+            )
+
+            incident_context = has_context(
+                context_text,
+                INCIDENT_CONTEXT
+            )
+
+            structured_sql = (
+                name == "sql_injection"
+                and re.search(
+                    r"\bunion\s+select\b.{0,120}\bfrom\s+[a-z_][a-z0-9_]*\b",
+                    context_text,
+                    re.IGNORECASE,
+                )
+            )
+
             if benign_context and not incident_context and not structured_sql:
                 continue
-        elif benign_context and not incident_context:
-            continue
 
-        confidence = rule["confidence"]
+            confidence = rule["confidence"]
 
-        if incident_context:
-            confidence += 10
+            if incident_context:
+                confidence += 10
 
-        if benign_context:
-            confidence -= 15
+            if benign_context:
+                confidence -= 15
 
-        confidence = max(0, min(100, confidence))
+            confidence = max(0, min(100, confidence))
 
-        detected.append({
-            "threat": name,
-            "score": rule["score"],
-            "confidence_score": confidence,
-            "confidence_level": get_confidence_level(confidence),
-            "evidence": rule["description"],
-            "matched_pattern": matched_pattern,
-        })
+            detection = {
+                "threat": name,
+                "score": rule["score"],
+                "confidence_score": confidence,
+                "confidence_level": get_confidence_level(confidence),
+                "evidence": rule["description"],
+                "matched_pattern": matched_pattern,
+            }
+            break
+
+        if detection:
+            detected.append(detection)
 
     risk_score = min(
         100,

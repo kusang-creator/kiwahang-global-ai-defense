@@ -48,6 +48,15 @@ class TestDetectionEngineV2(unittest.TestCase):
 
 
 
+    def test_unrelated_attack_context_does_not_trigger_tutorial_sql(self):
+        result = analyze_engine(
+            "documentation",
+            "This tutorial explains UNION SELECT syntax. "
+            "The report also mentions an unrelated attack."
+        )
+        self.assertEqual(result["risk_score"], 0)
+        self.assertEqual(result["detected_threats"], [])
+
     def test_structured_sql_injection_is_not_hidden_by_tutorial_context(self):
         result = analyze_engine(
             "web_request",
