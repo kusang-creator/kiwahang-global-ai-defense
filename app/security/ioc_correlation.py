@@ -18,6 +18,10 @@ IPV4_PATTERN = re.compile(
     r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])"
 )
 
+IPV6_PATTERN = re.compile(
+    r"(?<![0-9A-Fa-f:])[0-9A-Fa-f:]{2,}(?![0-9A-Fa-f:])"
+)
+
 DOMAIN_PATTERN = re.compile(
     r"(?<![@\w-])(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}(?![\w-])",
     re.IGNORECASE,
@@ -45,6 +49,9 @@ def extract_indicators(text):
 
     for match in HASH_PATTERN.findall(text):
         add_indicator("hash", match)
+
+    for match in IPV6_PATTERN.findall(text):
+        add_indicator("ip", match)
 
     for match in IPV4_PATTERN.findall(text):
         add_indicator("ip", match)

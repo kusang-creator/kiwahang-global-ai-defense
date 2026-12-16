@@ -87,5 +87,28 @@ class TestIOCCorrelationIntegration(unittest.TestCase):
         self.assertEqual(result["matches"][0]["confidence"], 95)
 
 
+    @patch("app.main.get_event_by_id")
+    def test_real_ipv6_ioc_match_through_api(self, mock_get_event):
+        iocs.add_ioc("ip", "2001:db8::1", confidence=90)
+
+        mock_get_event.return_value = {
+            "id": 2,
+            "event_type": "suspicious_connection",
+            "source": "2001:db8::1",
+            "description": "IPv6 connection detected",
+        }
+
+        response = self.client.get("/events/2/ioc-matches")
+
+        self.assertEqual(response.status_code, 200)
+
+        result = response.json()
+        self.assertEqual(result["event_id"], 2)
+        self.assertEqual(result["match_count"], 1)
+        self.assertEqual(result["matches"][0]["ioc_type"], "ip")
+        self.assertEqual(result["matches"][0]["ioc_value"], "2001:db8::1")
+        self.assertEqual(result["matches"][0]["confidence"], 90)
+
+
 if __name__ == "__main__":
     unittest.main()
