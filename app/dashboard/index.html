@@ -6,9 +6,25 @@
 <title>KIWAHANG SENTINEL v1.0</title>
 
 <link rel="stylesheet" href="/static/v10.css?v=13">
+<link rel="stylesheet" href="/static/soc-v11.css?v=1">
+<style>[hidden] { display: none !important; }</style>
 </head>
 
 <body>
+
+<div id="authOverlay" style="position:fixed;inset:0;z-index:9999;background:#07111f;display:flex;align-items:center;justify-content:center;padding:20px;">
+  <form id="loginForm" style="width:100%;max-width:380px;background:#101f33;border:1px solid #29445f;border-radius:14px;padding:28px;box-sizing:border-box;color:#e8f2ff;">
+    <h2 style="margin-top:0;color:#45d6e8;">KIWAHANG SENTINEL</h2>
+    <p style="color:#a9bed3;">Admin Authentication Required</p>
+    <label for="loginUsername">Username</label>
+    <input id="loginUsername" name="username" autocomplete="username" required style="display:block;width:100%;box-sizing:border-box;margin:8px 0 18px;padding:12px;border-radius:7px;border:1px solid #45617c;background:#07111f;color:white;">
+    <label for="loginPassword">Password</label>
+    <input id="loginPassword" name="password" type="password" autocomplete="current-password" required style="display:block;width:100%;box-sizing:border-box;margin:8px 0 18px;padding:12px;border-radius:7px;border:1px solid #45617c;background:#07111f;color:white;">
+    <button type="submit" style="width:100%;padding:12px;border:0;border-radius:7px;background:#19b8cb;color:#061321;font-weight:bold;">Login</button>
+    <p id="loginMessage" role="alert" style="color:#ff9292;margin-bottom:0;"></p>
+  </form>
+</div>
+
 
 <nav class="top-nav" aria-label="Dashboard navigation">
     <a class="nav-link" href="#overview">Overview</a>
@@ -23,6 +39,7 @@
         <h1>KIWAHANG SENTINEL</h1>
         <div class="subtitle">GLOBAL AI DEFENSE · SECURITY OPERATIONS CENTER v1.0</div>
     </div>
+    <button id="logoutButton" type="button" hidden>Logout</button>
     <button onclick="loadEvents()">Refresh Data</button>
 </header>
 
@@ -255,7 +272,142 @@
 
 <script>
 
+
+let csrfToken = null;
+let refreshTimer = null;
+let requestVersion = 0;
+
+function showLogin() {
+    csrfToken = null;
+    requestVersion++;
+    clearDashboardData();
+    if (refreshTimer !== null) {
+        clearInterval(refreshTimer);
+        refreshTimer = null;
+    }
+    document.getElementById("authOverlay").hidden = false;
+    document.getElementById("logoutButton").hidden = true;
+}
+
+function startDashboard(token) {
+    requestVersion++;
+    csrfToken = token;
+    document.getElementById("authOverlay").hidden = true;
+    document.getElementById("logoutButton").hidden = false;
+
+    if (refreshTimer !== null) clearInterval(refreshTimer);
+    loadEvents();
+    refreshTimer = setInterval(loadEvents, 10000);
+}
+
+async function checkAuthSession() {
+    try {
+        const response = await fetch("/auth/session", {
+            credentials: "same-origin"
+        });
+        if (!response.ok) {
+            showLogin();
+            return;
+        }
+        const data = await response.json();
+        startDashboard(data.csrf_token);
+    } catch (error) {
+        showLogin();
+        document.getElementById("loginMessage").textContent =
+            "Could not verify session. Check the server.";
+    }
+}
+
+document.getElementById("loginForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const message = document.getElementById("loginMessage");
+    const username = document.getElementById("loginUsername").value;
+    const passwordInput = document.getElementById("loginPassword");
+    const password = passwordInput.value;
+
+    message.textContent = "Signing in...";
+
+    try {
+        const response = await fetch("/auth/login", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password })
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Login failed.");
+        }
+
+        passwordInput.value = "";
+        message.textContent = "";
+        startDashboard(data.csrf_token);
+    } catch (error) {
+        passwordInput.value = "";
+        message.textContent = error.message;
+    }
+});
+
+document.getElementById("logoutButton").addEventListener("click", async () => {
+    try {
+        const response = await fetch("/auth/logout", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "X-CSRF-Token": csrfToken || "" }
+        });
+        if (!response.ok) throw new Error("Logout failed.");
+        showLogin();
+        document.getElementById("loginMessage").textContent = "You have logged out.";
+    } catch (error) {
+        document.getElementById("message").textContent = error.message;
+    }
+});
+
 let securityEvents = [];
+
+function clearDashboardData() {
+    securityEvents = [];
+
+    const values = {
+        total: "0", average: "0",
+        analyticsTotal: "0", analyticsRisk: "0/100",
+        analyticsDanger: "0",
+        critical: "0", high: "0", medium: "0", low: "0",
+        criticalPercent: "0%", highPercent: "0%",
+        mediumPercent: "0%", lowPercent: "0%"
+    };
+
+    Object.entries(values).forEach(([id, value]) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+    });
+
+    ["critical", "high", "medium", "low"].forEach(level => {
+        const bar = document.getElementById(level + "Bar");
+        if (bar) bar.style.width = "0%";
+    });
+
+    ["events", "alerts", "trendChart", "localThreatFeed"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.replaceChildren();
+    });
+
+    document.getElementById("events").textContent =
+        "No security data displayed.";
+    document.getElementById("alerts").textContent =
+        "No security alerts displayed.";
+    document.getElementById("localThreatFeed").textContent =
+        "No local security events displayed.";
+
+    const search = document.getElementById("eventSearch");
+    if (search) search.value = "";
+
+    const filter = document.getElementById("severityFilter");
+    if (filter) filter.value = "all";
+}
+
+
 
 function renderEventList() {
     const list = document.getElementById("events");
@@ -390,17 +542,35 @@ async function openInvestigation(eventId) {
                 row.className = "history-item";
 
                 const transition = document.createElement("strong");
-                transition.textContent =
-                    (entry.old_status || "Initial") + " → " +
-                    entry.new_status;
+                const fieldLabels = {
+                    assigned_to: "Assigned Analyst",
+                    summary: "Investigation Summary"
+                };
 
-                const note = document.createElement("p");
-                note.textContent = entry.note || "No note provided.";
+                if (entry.field_name === "assigned_to" ||
+                    entry.field_name === "summary") {
+                    transition.textContent =
+                        fieldLabels[entry.field_name] + " Updated";
+
+                    const details = document.createElement("p");
+                    details.textContent =
+                        "Previous: " + (entry.old_value || "Not set") +
+                        " | New: " + (entry.new_value || "Not set");
+                    row.append(transition, details);
+                } else {
+                    transition.textContent =
+                        (entry.old_status || "Initial") + " → " +
+                        entry.new_status;
+
+                    const note = document.createElement("p");
+                    note.textContent = entry.note || "No note provided.";
+                    row.append(transition, note);
+                }
 
                 const time = document.createElement("small");
                 time.textContent = entry.changed_at || "";
 
-                row.append(transition, note, time);
+                row.appendChild(time);
                 historyBox.appendChild(row);
             });
         }
@@ -449,7 +619,7 @@ async function saveInvestigation() {
             "/events/" + encodeURIComponent(currentInvestigationId) + "/investigation",
             {
                 method: "PATCH",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken || "" },
                 body: JSON.stringify(payload)
             }
         );
@@ -521,14 +691,28 @@ async function loadEvents() {
     const list = document.getElementById("events");
     const alerts = document.getElementById("alerts");
     const message = document.getElementById("message");
+    const currentRequest = ++requestVersion;
+
+    if (!csrfToken) {
+        clearDashboardData();
+        return;
+    }
 
     message.textContent = "Loading security data...";
 
     try {
         const response = await fetch("/events");
+        if (currentRequest !== requestVersion) return;
+
+        if (response.status === 401) {
+            showLogin();
+            return;
+        }
+
         if (!response.ok) throw new Error("API request failed");
 
         const data = await response.json();
+        if (currentRequest !== requestVersion) return;
         securityEvents = data.events || [];
         const events = securityEvents;
         renderLocalThreatFeed(events);
@@ -666,13 +850,14 @@ document.getElementById("analyticsDanger").textContent =
         message.textContent = "Security data updated successfully.";
 
     } catch (error) {
+        if (currentRequest !== requestVersion) return;
+        clearDashboardData();
         list.textContent = "Could not load events. Check API server.";
         message.textContent = error.message;
     }
 }
 
-loadEvents();
-setInterval(loadEvents, 10000);
+checkAuthSession();
 </script>
 
 </body>

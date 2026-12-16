@@ -90,5 +90,36 @@ class TestInvestigationValidation(unittest.TestCase):
                     )
 
 
+    def test_omitted_fields_are_not_marked_as_provided(self):
+        update = InvestigationUpdate(status="New")
+
+        self.assertNotIn("assigned_to", update.__fields_set__)
+        self.assertNotIn("summary", update.__fields_set__)
+
+    def test_explicit_null_fields_are_marked_as_provided(self):
+        update = InvestigationUpdate(
+            status="New",
+            assigned_to=None,
+            summary=None,
+        )
+
+        self.assertIn("assigned_to", update.__fields_set__)
+        self.assertIn("summary", update.__fields_set__)
+        self.assertIsNone(update.assigned_to)
+        self.assertIsNone(update.summary)
+
+    def test_blank_fields_are_marked_as_provided(self):
+        update = InvestigationUpdate(
+            status="New",
+            assigned_to=" ",
+            summary="",
+        )
+
+        self.assertIn("assigned_to", update.__fields_set__)
+        self.assertIn("summary", update.__fields_set__)
+        self.assertIsNone(update.assigned_to)
+        self.assertIsNone(update.summary)
+
+
 if __name__ == "__main__":
     unittest.main()

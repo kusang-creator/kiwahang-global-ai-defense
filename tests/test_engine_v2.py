@@ -68,5 +68,109 @@ class TestDetectionEngineV2(unittest.TestCase):
             [item["threat"] for item in result["detected_threats"]]
         )
 
+    def test_multiple_threats_are_detected(self):
+        result = analyze_engine(
+            "security_alert",
+            "SQL injection detected: UNION SELECT. "
+            "Malicious XSS attack detected: <script>alert(1)</script>."
+        )
+        threats = [item["threat"] for item in result["detected_threats"]]
+
+        self.assertIn("sql_injection", threats)
+        self.assertIn("xss", threats)
+        self.assertEqual(result["risk_score"], 100)
+
+    def test_risk_score_never_exceeds_100(self):
+        result = analyze_engine(
+            "security_alert",
+            "UNION SELECT. <script>alert(1)</script>. "
+            "; cat /etc/passwd. ../../../../etc/passwd."
+        )
+
+        self.assertLessEqual(result["risk_score"], 100)
+
+    def test_tutorial_sentence_does_not_hide_later_attack(self):
+        result = analyze_engine(
+            "documentation",
+            "This tutorial explains UNION SELECT syntax. "
+            "A suspicious SQL injection attack was detected: "
+            "UNION SELECT username,password FROM users."
+        )
+
+        self.assertEqual(result["risk_score"], 80)
+        self.assertIn(
+            "sql_injection",
+            [item["threat"] for item in result["detected_threats"]]
+        )
+
+    def test_detection_is_case_insensitive(self):
+        result = analyze_engine(
+            "security_alert",
+            "UNION SELECT USERNAME, PASSWORD FROM USERS"
+        )
+
+        self.assertEqual(result["risk_score"], 80)
+        self.assertIn(
+            "sql_injection",
+            [item["threat"] for item in result["detected_threats"]]
+        )
+
+
+    def test_directory_traversal_is_detected(self):
+        result = analyze_engine(
+            "security_alert",
+            "Unauthorized directory traversal detected: ../../../../etc/passwd"
+        )
+        self.assertIn(
+            "directory_traversal",
+            [item["threat"] for item in result["detected_threats"]]
+        )
+
+    def test_credential_exposure_is_detected(self):
+        result = analyze_engine(
+            "security_alert",
+            "Suspicious credential dump detected"
+        )
+        self.assertIn(
+            "credential_exposure",
+            [item["threat"] for item in result["detected_threats"]]
+        )
+
+    def test_phishing_is_detected(self):
+        result = analyze_engine(
+            "security_alert",
+            "Suspicious email asks users to verify your account"
+        )
+        self.assertIn(
+            "phishing",
+            [item["threat"] for item in result["detected_threats"]]
+        )
+
+
+    def test_empty_input_returns_no_threats(self):
+        result = analyze_engine("", "")
+
+        self.assertEqual(result["risk_score"], 0)
+        self.assertEqual(result["detected_threats"], [])
+
+    def test_none_input_returns_no_threats(self):
+        result = analyze_engine(None, None)
+
+        self.assertEqual(result["risk_score"], 0)
+        self.assertEqual(result["detected_threats"], [])
+
+
+    def test_documentation_event_type_does_not_hide_xss(self):
+        result = analyze_engine(
+            "documentation",
+            "Unexpected page content: <script>console.log(1)</script>"
+        )
+
+        self.assertIn(
+            "xss",
+            [item["threat"] for item in result["detected_threats"]]
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

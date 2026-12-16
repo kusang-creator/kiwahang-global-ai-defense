@@ -169,8 +169,10 @@ def analyze_engine(event_type, description):
             if not matched_pattern:
                 continue
 
+            # Benign educational context must come from the
+            # description sentence, not the event-type label.
             benign_context = has_context(
-                context_text,
+                sentence,
                 rule.get("benign_context", [])
             )
 

@@ -25,3 +25,6 @@ htmlcov/
 .vscode/
 .idea/
 .ipynb_checkpoints/
+
+# Local database and source backups
+backups/

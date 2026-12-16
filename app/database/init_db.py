@@ -25,6 +25,7 @@ def initialize_database():
                 summary TEXT,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                ,FOREIGN KEY (event_id) REFERENCES security_events(id) ON DELETE RESTRICT
             )
         """)
 
@@ -36,13 +37,77 @@ def initialize_database():
                 new_status TEXT NOT NULL,
                 note TEXT,
                 changed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                ,FOREIGN KEY (event_id) REFERENCES security_events(id) ON DELETE RESTRICT
             )
         """)
+
+        history_columns = {
+            row["name"]
+            for row in connection.execute(
+                "PRAGMA table_info(investigation_history)"
+            ).fetchall()
+        }
+
+        for column in ("field_name", "old_value", "new_value"):
+            if column not in history_columns:
+                connection.execute(
+                    f"ALTER TABLE investigation_history ADD COLUMN {column} TEXT"
+                )
 
         connection.execute("""
             INSERT OR IGNORE INTO event_investigations (event_id, status)
             SELECT id, 'New' FROM security_events
         """)
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS admin_sessions (
+                session_id_hash TEXT PRIMARY KEY,
+                username TEXT NOT NULL,
+                expires_at INTEGER NOT NULL,
+                created_at INTEGER NOT NULL,
+                revoked_at INTEGER
+            )
+        """)
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS login_attempts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                client_key TEXT NOT NULL,
+                attempted_at INTEGER NOT NULL,
+                successful INTEGER NOT NULL DEFAULT 0
+            )
+        """)
+
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_login_attempts_client_time
+            ON login_attempts(client_key, attempted_at)
+        """)
+
+        connection.execute('''
+            CREATE TABLE IF NOT EXISTS threat_iocs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ioc_type TEXT NOT NULL
+                    CHECK(ioc_type IN ('ip', 'domain', 'url', 'hash')),
+                ioc_value TEXT NOT NULL
+                    CHECK(length(trim(ioc_value)) > 0),
+                source TEXT NOT NULL DEFAULT 'manual',
+                confidence INTEGER
+                    CHECK(confidence IS NULL OR confidence BETWEEN 0 AND 100),
+                first_seen TEXT,
+                last_seen TEXT,
+                is_active INTEGER NOT NULL DEFAULT 1
+                    CHECK(is_active IN (0, 1)),
+                notes TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(ioc_type, ioc_value)
+            )
+        ''')
+
+        connection.execute('''
+            CREATE INDEX IF NOT EXISTS idx_threat_iocs_type_active
+            ON threat_iocs(ioc_type, is_active)
+        ''')
 
         connection.commit()
 
