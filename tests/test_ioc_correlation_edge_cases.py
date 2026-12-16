@@ -33,5 +33,17 @@ class TestIOCCorrelationEdgeCases(unittest.TestCase):
         )
 
 
+    def test_does_not_extract_ipv6_substring_from_invalid_token(self):
+        found = extract_indicators("Invalid address: gggg::1")
+
+        self.assertNotIn(
+            ("ip", "::1"),
+            {
+                (item["ioc_type"], item["ioc_value"])
+                for item in found
+            },
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -19,7 +19,7 @@ IPV4_PATTERN = re.compile(
 )
 
 IPV6_PATTERN = re.compile(
-    r"(?<![0-9A-Fa-f:])[0-9A-Fa-f:]{2,}(?![0-9A-Fa-f:])"
+    r"(?<![\w:])[0-9A-Fa-f:]{2,}(?![\w:])"
 )
 
 DOMAIN_PATTERN = re.compile(
