@@ -5,10 +5,43 @@ from app.security.engine_v2 import analyze_engine
 
 class TestDetectionEngineV2(unittest.TestCase):
 
-    def test_tutorial_does_not_hide_command_injection(self):
+    def test_tutorial_example_does_not_trigger_command_injection(self):
         result = analyze_engine(
             "documentation",
             "This tutorial shows ; cat /etc/passwd"
+        )
+        self.assertEqual(result["risk_score"], 0)
+        self.assertNotIn(
+            "command_injection",
+            [item["threat"] for item in result["detected_threats"]]
+        )
+
+    def test_confirmed_attack_in_tutorial_remains_detected(self):
+        result = analyze_engine(
+            "documentation",
+            "This tutorial describes a confirmed malicious command injection attack: ; cat /etc/passwd"
+        )
+        self.assertEqual(result["risk_score"], 70)
+        self.assertIn(
+            "command_injection",
+            [item["threat"] for item in result["detected_threats"]]
+        )
+
+    def test_example_command_does_not_trigger_command_injection(self):
+        result = analyze_engine(
+            "normal_text",
+            "Example command: ; cat /etc/passwd"
+        )
+        self.assertEqual(result["risk_score"], 0)
+        self.assertNotIn(
+            "command_injection",
+            [item["threat"] for item in result["detected_threats"]]
+        )
+
+    def test_example_command_with_incident_context_is_detected(self):
+        result = analyze_engine(
+            "normal_text",
+            "Example command: suspicious malicious attack detected: ; cat /etc/passwd"
         )
         self.assertEqual(result["risk_score"], 70)
         self.assertIn(
@@ -168,6 +201,72 @@ class TestDetectionEngineV2(unittest.TestCase):
 
         self.assertIn(
             "xss",
+            [item["threat"] for item in result["detected_threats"]]
+        )
+
+
+    def test_repeated_same_threat_is_not_duplicated(self):
+        result = analyze_engine(
+            "security_alert",
+            "SQL injection attack detected: UNION SELECT. "
+            "Another SQL injection attack detected: UNION SELECT."
+        )
+        threats = [item["threat"] for item in result["detected_threats"]]
+        self.assertEqual(threats.count("sql_injection"), 1)
+        self.assertEqual(result["risk_score"], 80)
+
+    def test_identical_input_produces_identical_result(self):
+        event_type = "security_alert"
+        description = (
+            "SQL injection attack detected: UNION SELECT. "
+            "Malicious XSS attack detected: <script>alert(1)</script>."
+        )
+        first = analyze_engine(event_type, description)
+        second = analyze_engine(event_type, description)
+        self.assertEqual(first, second)
+
+    def test_combined_confidence_matches_detected_threats(self):
+        result = analyze_engine(
+            "security_alert",
+            "SQL injection attack detected: UNION SELECT. "
+            "Phishing attack detected: verify your account."
+        )
+        scores = [
+            item["confidence_score"]
+            for item in result["detected_threats"]
+        ]
+        expected = round(sum(scores) / len(scores)) if scores else 0
+        self.assertEqual(result["confidence_score"], expected)
+        self.assertTrue(0 <= result["confidence_score"] <= 100)
+
+    def test_benign_xss_tutorial_is_not_detected(self):
+        result = analyze_engine(
+            "documentation",
+            "This tutorial explains <script>alert(1)</script>."
+        )
+        self.assertNotIn(
+            "xss",
+            [item["threat"] for item in result["detected_threats"]]
+        )
+
+    def test_benign_credential_documentation_is_not_detected(self):
+        result = analyze_engine(
+            "documentation",
+            "This guide explains credential dump procedures."
+        )
+        self.assertNotIn(
+            "credential_exposure",
+            [item["threat"] for item in result["detected_threats"]]
+        )
+
+    def test_benign_phishing_documentation_is_not_detected(self):
+        result = analyze_engine(
+            "documentation",
+            "This tutorial explains how attackers say verify your account "
+            "to steal credentials."
+        )
+        self.assertNotIn(
+            "phishing",
             [item["threat"] for item in result["detected_threats"]]
         )
 

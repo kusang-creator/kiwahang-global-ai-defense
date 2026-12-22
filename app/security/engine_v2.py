@@ -52,7 +52,18 @@ THREAT_RULES = {
         "score": 70,
         "confidence": 85,
         "description": "Possible command injection pattern detected",
-        "benign_context": [],
+        "benign_context": [
+            r"\btutorial\b",
+            r"\bdocumentation\b",
+            r"\bdocumented\b",
+            r"\bguide\b",
+            r"\bexplains?\b",
+            r"\bsyntax\b",
+            r"\beducational\b",
+            r"\bfor\s+example\b",
+            r"\bexample\s+of\b",
+            r"\bexample\s+command\b",
+        ],
     },
     "directory_traversal": {
         "patterns": [
@@ -76,7 +87,17 @@ THREAT_RULES = {
         "score": 70,
         "confidence": 85,
         "description": "Possible credential exposure indicator detected",
-        "benign_context": [],
+        "benign_context": [
+            r"\btutorial\b",
+            r"\bdocumentation\b",
+            r"\bdocumented\b",
+            r"\bguide\b",
+            r"\bexplains?\b",
+            r"\bsyntax\b",
+            r"\beducational\b",
+            r"\bfor\s+example\b",
+            r"\bexample\s+of\b",
+        ],
     },
     "phishing": {
         "patterns": [
@@ -86,7 +107,16 @@ THREAT_RULES = {
         "score": 70,
         "confidence": 80,
         "description": "Possible phishing or credential theft indicator detected",
-        "benign_context": [],
+        "benign_context": [
+            r"\btutorial\b",
+            r"\bdocumentation\b",
+            r"\bdocumented\b",
+            r"\bguide\b",
+            r"\bexplains?\b",
+            r"\beducational\b",
+            r"\bfor\s+example\b",
+            r"\bexample\s+of\b",
+        ],
     },
 }
 
@@ -101,7 +131,7 @@ INCIDENT_CONTEXT = [
     r"\bexploit\b",
     r"\bunauthorized\b",
     r"\bblocked\b",
-    r"\balert\b",
+    r"\balert\b(?!\s*\()",
 ]
 
 

@@ -1,7 +1,7 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, StrictStr, validator
 
 from app.database.iocs import (
     add_ioc,
@@ -23,10 +23,10 @@ IOCType = Literal["ip", "domain", "url", "hash"]
 
 class IOCCreate(BaseModel):
     ioc_type: IOCType
-    ioc_value: str = Field(..., min_length=1, max_length=4096)
-    source: str = Field(default="manual", min_length=1, max_length=200)
+    ioc_value: StrictStr = Field(..., min_length=1, max_length=4096)
+    source: StrictStr = Field(default="manual", min_length=1, max_length=200)
     confidence: int | None = Field(default=None, ge=0, le=100)
-    notes: str | None = Field(default=None, max_length=2000)
+    notes: StrictStr | None = Field(default=None, max_length=2000)
 
     @validator("ioc_value", "source")
     def validate_text(cls, value):

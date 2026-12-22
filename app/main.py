@@ -1,9 +1,11 @@
+import logging
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request, Response, Depends
 from app.security.auth_store import (
-    login_lock_remaining,
-    record_login_attempt,
+    reserve_login_attempt,
+    finalize_login_attempt,
+    cleanup_expired_sessions,
 )
 from app.security.auth import (
     ADMIN_USERNAME,
@@ -15,10 +17,12 @@ from app.security.auth import (
     require_auth,
     require_csrf,
     revoke_current_session,
+    revoke_created_session,
     verify_admin_password,
 )
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, validator
+from pathlib import Path
+from pydantic import BaseModel, Field, StrictStr, validator
 
 from app.database.init_db import initialize_database
 from app.database.events import (
@@ -39,25 +43,76 @@ from app.security.ioc_correlation import correlate_event
 
 
 app = FastAPI(title="KIWAHANG Sentinel Core")
+
+@app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):
+    response = await call_next(request)
+
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = (
+        "camera=(), microphone=(), geolocation=()"
+    )
+
+    if request.url.path == "/dashboard" or (request.url.path.startswith("/static/") and request.url.path.endswith(".html")):
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self'; "
+            "style-src 'self'; "
+            "img-src 'self' data:; "
+            "font-src 'self' data:; "
+            "connect-src 'self'; "
+            "object-src 'none'; "
+            "base-uri 'self'; "
+            "form-action 'self'; "
+            "frame-ancestors 'none'"
+        )
+
+    return response
+
+
 app.include_router(ioc_router)
 
 
 @app.on_event("startup")
 def startup_database():
     initialize_database()
+    try:
+        deleted_count = cleanup_expired_sessions()
+        if deleted_count:
+            logging.info(
+                "Session cleanup removed %s expired or old revoked records",
+                deleted_count,
+            )
+    except Exception:
+        logging.exception("Session cleanup failed during startup")
 
-app.mount("/static", StaticFiles(directory="app/dashboard"), name="static")
+app.mount("/static", StaticFiles(directory=str(Path(__file__).resolve().parent / "dashboard")), name="static")
 
 
 class AdminLogin(BaseModel):
-    username: str = Field(..., min_length=1, max_length=100)
-    password: str = Field(..., min_length=1, max_length=200)
+    username: StrictStr = Field(..., min_length=1, max_length=100)
+    password: StrictStr = Field(..., min_length=1, max_length=200)
+
+    @validator("username")
+    def validate_username(cls, value):
+        value = value.strip()
+        if not value:
+            raise ValueError("Username must not be empty")
+        return value
+
+    @validator("password")
+    def validate_password(cls, value):
+        if not value.strip():
+            raise ValueError("Password must not be empty")
+        return value
 
 
 class SecurityEvent(BaseModel):
-    event_type: str = Field(..., min_length=1, max_length=100)
-    description: str = Field(..., min_length=1, max_length=5000)
-    source: str = Field(default="unknown", min_length=1, max_length=100)
+    event_type: StrictStr = Field(..., min_length=1, max_length=100)
+    description: StrictStr = Field(..., min_length=1, max_length=5000)
+    source: StrictStr = Field(default="unknown", min_length=1, max_length=100)
     severity: Literal["low", "medium", "high", "critical"] = "low"
 
     @validator("event_type", "description", "source")
@@ -70,9 +125,9 @@ class SecurityEvent(BaseModel):
 
 class InvestigationUpdate(BaseModel):
     status: Literal["New", "Investigating", "Resolved"]
-    note: str | None = Field(default=None, max_length=500)
-    assigned_to: str | None = Field(default=None, max_length=100)
-    summary: str | None = Field(default=None, max_length=1000)
+    note: StrictStr | None = Field(default=None, max_length=500)
+    assigned_to: StrictStr | None = Field(default=None, max_length=100)
+    summary: StrictStr | None = Field(default=None, max_length=1000)
 
     @validator("note", "assigned_to", "summary", pre=True)
     def normalize_optional_text(cls, value):
@@ -185,6 +240,7 @@ def analyze_security_event(event: SecurityEvent, username: str = Depends(require
         result["risk_score"],
         result["severity"],
         result["matched_indicators"],
+        confidence_score=result["confidence_score"],
     )
 
     return {
@@ -195,7 +251,7 @@ def analyze_security_event(event: SecurityEvent, username: str = Depends(require
 
 
 @app.get("/dashboard", include_in_schema=False)
-def security_dashboard():
+def security_dashboard(username: str = Depends(require_auth)):
     from pathlib import Path
     from fastapi.responses import FileResponse
 
@@ -214,6 +270,7 @@ def analyze_with_intelligence(event: SecurityEvent, username: str = Depends(requ
         result["risk_score"],
         result["severity"],
         result["detected_threats"],
+        confidence_score=result["confidence_score"],
     )
 
     return {
@@ -234,6 +291,7 @@ def analyze_with_threat_intelligence(event: SecurityEvent, username: str = Depen
         result["risk_score"],
         result["severity"],
         [item["threat"] for item in result["detected_threats"]],
+        confidence_score=result["confidence_score"],
     )
 
     return {
@@ -250,21 +308,46 @@ def admin_login(
     response: Response,
 ):
     client_key = request.client.host if request.client else "unknown"
-    lock_remaining = login_lock_remaining(client_key)
+    reservation_id, lock_remaining = reserve_login_attempt(client_key)
 
-    if lock_remaining > 0:
+    if reservation_id is None:
         raise HTTPException(
             status_code=429,
             detail="Too many failed login attempts. Try again later.",
             headers={"Retry-After": str(lock_remaining)},
         )
 
-    if not verify_admin_password(credentials.username, credentials.password):
-        record_login_attempt(client_key, False)
+    try:
+        password_valid = verify_admin_password(credentials.username, credentials.password)
+    except Exception:
+        try:
+            finalize_login_attempt(reservation_id, client_key, False)
+        except Exception:
+            logging.exception("Failed to finalize login attempt after password verification error")
+        raise
+
+    if not password_valid:
+        finalize_login_attempt(reservation_id, client_key, False)
         raise HTTPException(status_code=401, detail="Invalid username or password")
 
-    record_login_attempt(client_key, True)
-    token, csrf_token = create_session()
+    try:
+        token, csrf_token = create_session()
+    except Exception:
+        try:
+            finalize_login_attempt(reservation_id, client_key, False)
+        except Exception:
+            logging.exception("Failed to finalize login attempt after session creation error")
+        raise
+
+    try:
+        finalize_login_attempt(reservation_id, client_key, True)
+    except Exception:
+        try:
+            revoke_created_session(token)
+        except Exception:
+            logging.exception("Failed to revoke session after login finalization error")
+        raise
+
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
         value=token,

@@ -3,6 +3,7 @@ import binascii
 import hashlib
 import hmac
 import json
+import logging
 import os
 import secrets
 import time
@@ -47,6 +48,9 @@ if not all([
 ]):
     raise RuntimeError("Authentication configuration is incomplete")
 
+if len(SESSION_SECRET.encode("utf-8")) < 32:
+    raise RuntimeError("SESSION_SECRET must be at least 32 bytes")
+
 
 def verify_admin_password(username: str, password: str) -> bool:
     if not secrets.compare_digest(username, ADMIN_USERNAME):
@@ -72,8 +76,26 @@ def _encode(data: bytes) -> str:
 
 
 def _decode(value: str) -> bytes:
+    if not value or any(
+        char not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+        for char in value
+    ):
+        raise ValueError("Invalid URL-safe Base64 characters")
+
+    if len(value) % 4 == 1:
+        raise ValueError("Invalid URL-safe Base64 length")
+
     padding = "=" * (-len(value) % 4)
-    return base64.urlsafe_b64decode(value + padding)
+    decoded = base64.b64decode(
+        value + padding,
+        altchars=b"-_",
+        validate=True,
+    )
+
+    if _encode(decoded) != value:
+        raise ValueError("Non-canonical URL-safe Base64 encoding")
+
+    return decoded
 
 
 def create_session() -> tuple[str, str]:
@@ -101,9 +123,45 @@ def create_session() -> tuple[str, str]:
         hashlib.sha256,
     ).digest()
 
-    register_session(session_id, ADMIN_USERNAME, expires_at)
+    try:
+        register_session(session_id, ADMIN_USERNAME, expires_at)
+    except Exception:
+        try:
+            revoke_session(session_id)
+        except Exception:
+            logging.exception("Failed to revoke session after registration error")
+        raise
 
     return f"{encoded_payload}.{_encode(signature)}", csrf_token
+
+
+def revoke_created_session(token: str) -> None:
+    try:
+        encoded_payload, encoded_signature = token.split(".", 1)
+
+        supplied_signature = _decode(encoded_signature)
+        expected_signature = hmac.new(
+            SESSION_SECRET.encode("utf-8"),
+            encoded_payload.encode("ascii"),
+            hashlib.sha256,
+        ).digest()
+
+        if not hmac.compare_digest(supplied_signature, expected_signature):
+            raise ValueError("Invalid session signature")
+
+        payload = json.loads(_decode(encoded_payload))
+
+        if not isinstance(payload, dict):
+            raise ValueError("Invalid created session payload")
+
+        session_id = payload.get("sid")
+        if not isinstance(session_id, str) or not session_id:
+            raise ValueError("Invalid created session")
+
+    except (AttributeError, TypeError, ValueError, UnicodeError, binascii.Error) as exc:
+        raise ValueError("Invalid created session") from exc
+
+    revoke_session(session_id)
 
 
 def get_session_payload(request: Request) -> dict:
@@ -127,10 +185,13 @@ def get_session_payload(request: Request) -> dict:
 
         payload = json.loads(_decode(encoded_payload))
 
+        if not isinstance(payload, dict):
+            raise ValueError("Invalid session payload")
+
         if payload.get("sub") != ADMIN_USERNAME:
             raise ValueError("Invalid user")
 
-        if not isinstance(payload.get("exp"), int):
+        if type(payload.get("exp")) is not int:
             raise ValueError("Invalid expiry")
 
         if payload["exp"] <= int(time.time()):

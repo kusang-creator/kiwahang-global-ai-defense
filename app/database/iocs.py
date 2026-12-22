@@ -21,13 +21,15 @@ def normalize_ioc(ioc_type, ioc_value):
         raise ValueError("Invalid IOC value length")
 
     if ioc_type == "ip":
+        if "%" in value:
+            raise ValueError("IPv6 zone identifiers are not accepted")
         try:
             return str(ipaddress.ip_address(value))
         except ValueError:
             raise ValueError("Invalid IP address")
 
     if ioc_type == "domain":
-        value = value.rstrip(".").lower()
+        value = value[:-1].lower() if value.endswith(".") else value.lower()
 
         try:
             value = value.encode("idna").decode("ascii")
@@ -67,8 +69,29 @@ def normalize_ioc(ioc_type, ioc_value):
             if parsed.username or parsed.password:
                 raise ValueError("URLs containing credentials are not accepted")
 
-            host = parsed.hostname.encode("idna").decode("ascii").lower()
+            raw_host = parsed.hostname
+            if "%" in raw_host:
+                raise ValueError("IPv6 zone identifiers are not accepted")
+            try:
+                ipaddress.ip_address(raw_host)
+                host = raw_host.lower()
+            except ValueError:
+                host = (raw_host[:-1] if raw_host.endswith(".") else raw_host).encode("idna").decode("ascii").lower()
+                if not host or len(host) > 253:
+                    raise ValueError("Invalid URL hostname")
+
+                for label in host.split("."):
+                    if (
+                        len(label) > 63
+                        or not re.fullmatch(
+                            r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
+                            label,
+                        )
+                    ):
+                        raise ValueError("Invalid URL hostname")
             port = parsed.port
+            if port is not None and port == 0:
+                raise ValueError("URL port must be between 1 and 65535")
 
             if ":" in host:
                 host = f"[{host}]"
@@ -130,9 +153,10 @@ def add_ioc(
     try:
         connection.execute(
             """
-            INSERT OR IGNORE INTO threat_iocs
+            INSERT INTO threat_iocs
                 (ioc_type, ioc_value, source, confidence, notes)
             VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(ioc_type, ioc_value) DO NOTHING
             """,
             (
                 ioc_type,
@@ -150,6 +174,9 @@ def add_ioc(
             """,
             (ioc_type, normalized_value),
         ).fetchone()
+
+        if row is None:
+            raise RuntimeError("IOC insert was ignored")
 
         connection.commit()
         return dict(row)

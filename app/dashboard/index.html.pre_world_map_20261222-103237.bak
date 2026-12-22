@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KIWAHANG SENTINEL v1.0</title>
+
+<link rel="stylesheet" href="/static/v10.css?v=13">
+<link rel="stylesheet" href="/static/soc-v11.css?v=2">
+
+</head>
+
+<body>
+
+<div id="authOverlay" class="auth-overlay">
+  <form id="loginForm" class="auth-form">
+    <h2 class="auth-title">KIWAHANG SENTINEL</h2>
+    <p class="auth-description">Admin Authentication Required</p>
+    <label for="loginUsername">Username</label>
+    <input id="loginUsername" class="auth-input" name="username" autocomplete="username" required>
+    <label for="loginPassword">Password</label>
+    <input id="loginPassword" class="auth-input" name="password" type="password" autocomplete="current-password" required>
+    <button type="submit" class="auth-submit">Login</button>
+    <p id="loginMessage" class="auth-error" role="alert"></p>
+  </form>
+</div>
+
+
+<nav class="top-nav soc-nav" aria-label="Dashboard navigation">
+    <a class="nav-link" href="#overview">Overview</a>
+    <a class="nav-link" href="#distribution">Threats</a>
+    <a class="nav-link" href="#events-section">Events</a>
+    <a class="nav-link" href="#intelligence">Intelligence</a>
+    <a class="nav-link" href="#analytics">Analytics</a>
+</nav>
+
+<header id="overview" class="soc-header">
+    <div>
+        <h1>KIWAHANG SENTINEL</h1>
+        <div class="subtitle">GLOBAL AI DEFENSE · SECURITY OPERATIONS CENTER v1.0</div>
+    </div>
+    <button id="logoutButton" type="button" hidden>Logout</button>
+    <button id="refreshButton" type="button">Refresh Data</button>
+</header>
+
+<div class="status">● Sentinel Dashboard Ready</div>
+
+<div class="grid soc-kpi-grid">
+    <div class="card soc-kpi-card">
+        <p>Total Events</p>
+        <div class="number" id="total">0</div>
+    </div>
+
+    <div class="card soc-kpi-card">
+        <p>Critical Threats</p>
+        <div class="number critical" id="critical">0</div>
+    </div>
+
+    <div class="card soc-kpi-card">
+        <p>High Threats</p>
+        <div class="number high" id="high">0</div>
+    </div>
+
+    <div class="card soc-kpi-card">
+        <p>Medium Threats</p>
+        <div class="number medium" id="medium">0</div>
+    </div>
+
+    <div class="card soc-kpi-card">
+        <p>Low Threats</p>
+        <div class="number low" id="low">0</div>
+    </div>
+
+    <div class="card soc-kpi-card">
+        <p>Average Risk Score</p>
+        <div class="number" id="average">0</div>
+    </div>
+</div>
+
+<section class="intel-grid soc-map-section" id="intelligence">
+    <div class="map-panel soc-map-panel">
+        <h2>Global Threat Intelligence</h2>
+        <div class="status">LOCAL EVENT FEED · NOT GEOLOCATED</div>
+
+        <svg viewBox="0 0 600 280" width="100%" role="img"
+             aria-label="Abstract world overview illustration; no geographic event markers">
+            <rect width="600" height="280" rx="12" fill="#0b1930"/>
+            <g fill="none" stroke="#24466b" stroke-width="1.5">
+                <path d="M40 80 L120 45 L205 65 L250 110 L210 170 L130 180 L70 140 Z"/>
+                <path d="M250 55 L330 35 L390 75 L370 130 L310 145 L270 110 Z"/>
+                <path d="M390 55 L500 45 L555 100 L520 155 L445 145 L410 100 Z"/>
+                <path d="M245 165 L310 150 L350 200 L320 250 L265 225 Z"/>
+            </g>
+        </svg>
+
+        <p>No geolocated events available. The local event feed below contains recorded security events, not verified geographic attack locations.</p>
+        <div id="localThreatFeed"><p>Loading local security events...</p></div>
+    </div>
+</section>
+
+<section id="distribution" class="soc-section soc-distribution">
+    <h2>Threat Distribution</h2>
+    <div class="card">
+        <div class="bar-row">
+            <span class="critical">Critical</span>
+            <div class="bar-bg"><div class="bar bar--critical" id="criticalBar" data-percent="0"></div></div>
+            <span id="criticalPercent">0</span>
+        </div>
+
+        <div class="bar-row">
+            <span class="high">High</span>
+            <div class="bar-bg"><div class="bar bar--high" id="highBar" data-percent="0"></div></div>
+            <span id="highPercent">0</span>
+        </div>
+
+        <div class="bar-row">
+            <span class="medium">Medium</span>
+            <div class="bar-bg"><div class="bar bar--medium" id="mediumBar" data-percent="0"></div></div>
+            <span id="mediumPercent">0</span>
+        </div>
+
+        <div class="bar-row">
+            <span class="low">Low</span>
+            <div class="bar-bg"><div class="bar bar--low" id="lowBar" data-percent="0"></div></div>
+            <span id="lowPercent">0</span>
+        </div>
+    </div>
+</section>
+
+<section id="alerts-section" class="soc-section soc-alerts">
+    <h2>Threat Alert Panel</h2>
+    <div id="alerts">
+        <div class="event">Loading alerts...</div>
+    </div>
+</section>
+
+<section id="events-section" class="soc-section soc-events">
+    <h2>Recent Security Events</h2>
+    <div class="event-toolbar">
+        <div class="search-box">
+            <label for="eventSearch">Search Security Events</label>
+            <input
+                type="search"
+                id="eventSearch"
+                placeholder="Search event, description, source or ID..."
+                autocomplete="off"
+                >
+        </div>
+
+        <div class="severity-filter">
+            <label for="severityFilter">Filter by Severity:</label>
+            <select id="severityFilter">
+
+        <option value="all">All Events</option>
+        <option value="critical">Critical</option>
+        <option value="high">High</option>
+        <option value="medium">Medium</option>
+        <option value="low">Low</option>
+            </select>
+        </div>
+    </div>
+    <div id="events">
+        <div class="event">Loading events...</div>
+    </div>
+    <div id="message"></div>
+</section>
+
+<section id="investigationPanel" class="investigation-panel soc-investigation" hidden>
+    <div class="investigation-header">
+        <h2>Security Event Investigation</h2>
+        <button id="closeInvestigationButton" type="button" class="investigation-close"
+                >Close</button>
+    </div>
+
+    <div class="investigation-grid">
+        <div class="investigation-field">
+            <label>Event ID</label>
+            <p id="investigationEventId">—</p>
+        </div>
+        <div class="investigation-field">
+            <label>Event Type</label>
+            <p id="investigationEventType">—</p>
+        </div>
+        <div class="investigation-field">
+            <label>Severity</label>
+            <p id="investigationSeverity">—</p>
+        </div>
+        <div class="investigation-field">
+            <label>Investigation Status</label>
+            <select id="investigationStatus">
+                <option value="New">New</option>
+                <option value="Investigating">Investigating</option>
+                <option value="Resolved">Resolved</option>
+            </select>
+        </div>
+        <div class="investigation-field full-width">
+            <label>Event Description / Detection Context</label>
+            <p id="investigationDescription">—</p>
+        </div>
+        <div class="investigation-field">
+            <label>Assigned Analyst</label>
+            <input id="investigationAssigned" type="text"
+                   placeholder="Analyst name">
+        </div>
+        <div class="investigation-field">
+            <label>Investigation Summary</label>
+            <input id="investigationSummary" type="text"
+                   placeholder="Investigation findings">
+        </div>
+        <div class="investigation-field full-width">
+            <label>Investigation Note</label>
+            <textarea id="investigationNote" maxlength="500" rows="4"
+                      placeholder="Write an investigation update (max 500 characters)..."></textarea>
+        </div>
+    </div>
+
+    <div class="investigation-actions">
+        <button id="saveInvestigationButton" type="button">
+            Save Investigation
+        </button>
+        <button id="clearInvestigationButton" type="button">
+            Clear Summary
+        </button>
+    </div>
+
+    <div id="investigationMessage"></div>
+
+    <div class="investigation-history">
+        <h3>Investigation History</h3>
+        <div id="investigationHistory">No history available.</div>
+    </div>
+</section>
+
+
+
+<section class="analytics-grid soc-analytics-grid" id="analytics">
+    <div class="metric-card">
+        <h2>Advanced Analytics</h2>
+        <p>Recorded Security Events</p>
+        <div class="number" id="analyticsTotal">0</div>
+    </div>
+
+    <div class="metric-card">
+        <p>Average Risk Score</p>
+        <div class="number" id="analyticsRisk">0/100</div>
+    </div>
+
+    <div class="metric-card">
+        <p>Critical + High Events</p>
+        <div class="number" id="analyticsDanger">0</div>
+    </div>
+</section><section class="analytics-grid soc-trend-section">
+    <div class="metric-card">
+        <h2>7-Day Security Event Trend</h2>
+        <p>Daily recorded security events</p>
+
+        <div class="trend-bars" id="trendChart">
+            <p>Loading trend data...</p>
+        </div>
+
+        <small>Based on recorded database events · Last 7 days</small>
+    </div>
+</section><footer class="soc-footer">
+    KIWAHANG GLOBAL AI DEFENSE · Defensive monitoring prototype
+</footer>
+
+<script src="/static/dashboard.js"></script>
+
+</body>
+</html>

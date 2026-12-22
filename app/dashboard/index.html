@@ -6,27 +6,27 @@
 <title>KIWAHANG SENTINEL v1.0</title>
 
 <link rel="stylesheet" href="/static/v10.css?v=13">
-<link rel="stylesheet" href="/static/soc-v11.css?v=1">
-<style>[hidden] { display: none !important; }</style>
+<link rel="stylesheet" href="/static/soc-v11.css?v=2">
+
 </head>
 
 <body>
 
-<div id="authOverlay" style="position:fixed;inset:0;z-index:9999;background:#07111f;display:flex;align-items:center;justify-content:center;padding:20px;">
-  <form id="loginForm" style="width:100%;max-width:380px;background:#101f33;border:1px solid #29445f;border-radius:14px;padding:28px;box-sizing:border-box;color:#e8f2ff;">
-    <h2 style="margin-top:0;color:#45d6e8;">KIWAHANG SENTINEL</h2>
-    <p style="color:#a9bed3;">Admin Authentication Required</p>
+<div id="authOverlay" class="auth-overlay">
+  <form id="loginForm" class="auth-form">
+    <h2 class="auth-title">KIWAHANG SENTINEL</h2>
+    <p class="auth-description">Admin Authentication Required</p>
     <label for="loginUsername">Username</label>
-    <input id="loginUsername" name="username" autocomplete="username" required style="display:block;width:100%;box-sizing:border-box;margin:8px 0 18px;padding:12px;border-radius:7px;border:1px solid #45617c;background:#07111f;color:white;">
+    <input id="loginUsername" class="auth-input" name="username" autocomplete="username" required>
     <label for="loginPassword">Password</label>
-    <input id="loginPassword" name="password" type="password" autocomplete="current-password" required style="display:block;width:100%;box-sizing:border-box;margin:8px 0 18px;padding:12px;border-radius:7px;border:1px solid #45617c;background:#07111f;color:white;">
-    <button type="submit" style="width:100%;padding:12px;border:0;border-radius:7px;background:#19b8cb;color:#061321;font-weight:bold;">Login</button>
-    <p id="loginMessage" role="alert" style="color:#ff9292;margin-bottom:0;"></p>
+    <input id="loginPassword" class="auth-input" name="password" type="password" autocomplete="current-password" required>
+    <button type="submit" class="auth-submit">Login</button>
+    <p id="loginMessage" class="auth-error" role="alert"></p>
   </form>
 </div>
 
 
-<nav class="top-nav" aria-label="Dashboard navigation">
+<nav class="top-nav soc-nav" aria-label="Dashboard navigation">
     <a class="nav-link" href="#overview">Overview</a>
     <a class="nav-link" href="#distribution">Threats</a>
     <a class="nav-link" href="#events-section">Events</a>
@@ -34,86 +34,185 @@
     <a class="nav-link" href="#analytics">Analytics</a>
 </nav>
 
-<header id="overview">
+<header id="overview" class="soc-header">
     <div>
         <h1>KIWAHANG SENTINEL</h1>
         <div class="subtitle">GLOBAL AI DEFENSE · SECURITY OPERATIONS CENTER v1.0</div>
     </div>
     <button id="logoutButton" type="button" hidden>Logout</button>
-    <button onclick="loadEvents()">Refresh Data</button>
+    <button id="refreshButton" type="button">Refresh Data</button>
 </header>
 
 <div class="status">● Sentinel Dashboard Ready</div>
 
-<div class="grid">
-    <div class="card">
+<div class="grid soc-kpi-grid">
+    <div class="card soc-kpi-card">
         <p>Total Events</p>
         <div class="number" id="total">0</div>
     </div>
 
-    <div class="card">
+    <div class="card soc-kpi-card">
         <p>Critical Threats</p>
         <div class="number critical" id="critical">0</div>
     </div>
 
-    <div class="card">
+    <div class="card soc-kpi-card">
         <p>High Threats</p>
         <div class="number high" id="high">0</div>
     </div>
 
-    <div class="card">
+    <div class="card soc-kpi-card">
         <p>Medium Threats</p>
         <div class="number medium" id="medium">0</div>
     </div>
 
-    <div class="card">
+    <div class="card soc-kpi-card">
         <p>Low Threats</p>
         <div class="number low" id="low">0</div>
     </div>
 
-    <div class="card">
+    <div class="card soc-kpi-card">
         <p>Average Risk Score</p>
         <div class="number" id="average">0</div>
     </div>
 </div>
 
-<section id="distribution">
+<section class="intel-grid soc-map-section" id="intelligence">
+    <div class="map-panel soc-map-panel">
+        <h2>Global Threat Intelligence</h2>
+        <div class="status">LOCAL EVENT FEED · NOT GEOLOCATED</div>
+
+        <svg viewBox="0 0 900 420" width="100%" role="img"
+             aria-label="Stylized world map with continent silhouettes and geographic grid; no threat locations plotted">
+            <defs>
+                <linearGradient id="worldOcean" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#0b1c32"/>
+                    <stop offset="100%" stop-color="#102b43"/>
+                </linearGradient>
+                <linearGradient id="continentFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#285675"/>
+                    <stop offset="100%" stop-color="#17364f"/>
+                </linearGradient>
+                <pattern id="worldGrid" width="45" height="35" patternUnits="userSpaceOnUse">
+                    <path d="M45 0H0V35" fill="none"
+                          stroke="#4c91aa" stroke-opacity=".13" stroke-width="1"/>
+                </pattern>
+            </defs>
+
+            <rect width="900" height="420" rx="14" fill="url(#worldOcean)"/>
+            <rect width="900" height="420" rx="14" fill="url(#worldGrid)"/>
+
+            <g fill="none" stroke="#55a0b8" stroke-opacity=".22" stroke-width="1">
+                <ellipse cx="450" cy="210" rx="390" ry="165"/>
+                <ellipse cx="450" cy="210" rx="260" ry="165"/>
+                <path d="M60 210H840 M450 45V375"/>
+                <path d="M100 125H800 M100 295H800"/>
+                <path d="M450 45C330 130 330 290 450 375"/>
+                <path d="M450 45C570 130 570 290 450 375"/>
+            </g>
+
+            <g fill="url(#continentFill)" stroke="#5c9bb4"
+               stroke-opacity=".65" stroke-width="1.8"
+               stroke-linejoin="round">
+                <!-- North America -->
+                <path d="M105 95 L137 70 181 62 207 76 239 73
+                         263 91 286 99 296 120 278 139
+                         258 145 245 169 224 176 213 202
+                         193 211 178 194 160 187 146 165
+                         126 157 117 133 99 119Z"/>
+                <!-- Greenland -->
+                <path d="M285 54 L315 42 341 52 337 79
+                         319 99 296 91 281 73Z"/>
+                <!-- South America -->
+                <path d="M250 207 L277 213 293 232 287 258
+                         273 280 269 310 251 344
+                         238 374 224 352 221 323
+                         208 294 215 267 205 244Z"/>
+                <!-- Europe and Asia -->
+                <path d="M365 103 L391 84 425 79 450 88
+                         475 79 505 87 532 75 561 83
+                         588 75 618 88 653 81 683 97
+                         718 96 750 116 775 128 789 150
+                         766 163 737 157 714 176 690 172
+                         669 185 642 177 620 194 592 185
+                         568 202 548 192 526 177 501 184
+                         480 166 456 172 438 151 416 155
+                         397 137 376 137Z"/>
+                <!-- Africa -->
+                <path d="M408 177 L441 166 472 177
+                         491 202 482 233 467 255
+                         456 286 439 315 421 294
+                         410 264 395 238 391 207Z"/>
+                <!-- Arabian Peninsula -->
+                <path d="M500 190 L527 190 544 209
+                         532 232 510 226 496 207Z"/>
+                <!-- India and Southeast Asia -->
+                <path d="M573 190 L595 199 604 224
+                         592 250 579 229Z"/>
+                <path d="M626 205 L655 207 674 225
+                         658 238 636 229Z"/>
+                <!-- Japan -->
+                <path d="M710 176 L718 185 714 201 707 194Z"/>
+                <!-- Australia -->
+                <path d="M690 276 L720 263 753 271
+                         770 294 755 319 723 327
+                         696 310 681 291Z"/>
+                <!-- Madagascar -->
+                <path d="M493 275 L500 289 495 310 488 297Z"/>
+            </g>
+
+            <text x="24" y="394" fill="#83a9bc"
+                  font-size="11" letter-spacing="1.5">
+                WORLD OVERVIEW · GEOGRAPHIC GRID
+            </text>
+            <text x="876" y="394" fill="#83a9bc"
+                  font-size="11" text-anchor="end">
+                NO THREAT LOCATIONS PLOTTED
+            </text>
+        </svg>
+
+        <p>No geolocated events available. The local event feed below contains recorded security events, not verified geographic attack locations.</p>
+        <div id="localThreatFeed"><p>Loading local security events...</p></div>
+    </div>
+</section>
+
+<section id="distribution" class="soc-section soc-distribution">
     <h2>Threat Distribution</h2>
     <div class="card">
         <div class="bar-row">
             <span class="critical">Critical</span>
-            <div class="bar-bg"><div class="bar" id="criticalBar" style="background:#f87171"></div></div>
+            <div class="bar-bg"><div class="bar bar--critical" id="criticalBar" data-percent="0"></div></div>
             <span id="criticalPercent">0</span>
         </div>
 
         <div class="bar-row">
             <span class="high">High</span>
-            <div class="bar-bg"><div class="bar" id="highBar" style="background:#fb923c"></div></div>
+            <div class="bar-bg"><div class="bar bar--high" id="highBar" data-percent="0"></div></div>
             <span id="highPercent">0</span>
         </div>
 
         <div class="bar-row">
             <span class="medium">Medium</span>
-            <div class="bar-bg"><div class="bar" id="mediumBar" style="background:#facc15"></div></div>
+            <div class="bar-bg"><div class="bar bar--medium" id="mediumBar" data-percent="0"></div></div>
             <span id="mediumPercent">0</span>
         </div>
 
         <div class="bar-row">
             <span class="low">Low</span>
-            <div class="bar-bg"><div class="bar" id="lowBar" style="background:#4ade80"></div></div>
+            <div class="bar-bg"><div class="bar bar--low" id="lowBar" data-percent="0"></div></div>
             <span id="lowPercent">0</span>
         </div>
     </div>
 </section>
 
-<section id="alerts-section">
+<section id="alerts-section" class="soc-section soc-alerts">
     <h2>Threat Alert Panel</h2>
     <div id="alerts">
         <div class="event">Loading alerts...</div>
     </div>
 </section>
 
-<section id="events-section">
+<section id="events-section" class="soc-section soc-events">
     <h2>Recent Security Events</h2>
     <div class="event-toolbar">
         <div class="search-box">
@@ -123,12 +222,12 @@
                 id="eventSearch"
                 placeholder="Search event, description, source or ID..."
                 autocomplete="off"
-                oninput="renderEventList()">
+                >
         </div>
 
         <div class="severity-filter">
             <label for="severityFilter">Filter by Severity:</label>
-            <select id="severityFilter" onchange="renderEventList()">
+            <select id="severityFilter">
 
         <option value="all">All Events</option>
         <option value="critical">Critical</option>
@@ -144,11 +243,11 @@
     <div id="message"></div>
 </section>
 
-<section id="investigationPanel" class="investigation-panel" hidden>
+<section id="investigationPanel" class="investigation-panel soc-investigation" hidden>
     <div class="investigation-header">
         <h2>Security Event Investigation</h2>
-        <button type="button" class="investigation-close"
-                onclick="closeInvestigation()">Close</button>
+        <button id="closeInvestigationButton" type="button" class="investigation-close"
+                >Close</button>
     </div>
 
     <div class="investigation-grid">
@@ -194,8 +293,11 @@
     </div>
 
     <div class="investigation-actions">
-        <button type="button" onclick="saveInvestigation()">
+        <button id="saveInvestigationButton" type="button">
             Save Investigation
+        </button>
+        <button id="clearInvestigationButton" type="button">
+            Clear Summary
         </button>
     </div>
 
@@ -207,39 +309,9 @@
     </div>
 </section>
 
-<section class="intel-grid" id="intelligence">
-    <div class="map-panel">
-        <h2>Global Threat Intelligence</h2>
-        <div class="status">LOCAL EVENT FEED · NOT GEOLOCATED</div>
 
-        <svg viewBox="0 0 600 280" width="100%" role="img"
-             aria-label="Illustrative global network map">
-            <rect width="600" height="280" rx="12" fill="#0b1930"/>
-            <g fill="none" stroke="#24466b" stroke-width="1.5">
-                <path d="M40 80 L120 45 L205 65 L250 110 L210 170 L130 180 L70 140 Z"/>
-                <path d="M250 55 L330 35 L390 75 L370 130 L310 145 L270 110 Z"/>
-                <path d="M390 55 L500 45 L555 100 L520 155 L445 145 L410 100 Z"/>
-                <path d="M245 165 L310 150 L350 200 L320 250 L265 225 Z"/>
-            </g>
-            <g fill="#22d3ee">
-                <circle cx="120" cy="100" r="5"/>
-                <circle cx="300" cy="90" r="5"/>
-                <circle cx="470" cy="110" r="5"/>
-                <circle cx="300" cy="195" r="5"/>
-            </g>
-            <g stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="5 5" opacity=".7">
-                <path d="M120 100 Q210 10 300 90"/>
-                <path d="M300 90 Q390 35 470 110"/>
-                <path d="M300 90 Q280 150 300 195"/>
-            </g>
-        </svg>
 
-        <p>Illustrative network diagram. The event feed below displays locally recorded security events, not geographic attack locations.</p>
-        <div id="localThreatFeed"><p>Loading local security events...</p></div>
-    </div>
-</section>
-
-<section class="analytics-grid" id="analytics">
+<section class="analytics-grid soc-analytics-grid" id="analytics">
     <div class="metric-card">
         <h2>Advanced Analytics</h2>
         <p>Recorded Security Events</p>
@@ -255,7 +327,7 @@
         <p>Critical + High Events</p>
         <div class="number" id="analyticsDanger">0</div>
     </div>
-</section><section class="analytics-grid">
+</section><section class="analytics-grid soc-trend-section">
     <div class="metric-card">
         <h2>7-Day Security Event Trend</h2>
         <p>Daily recorded security events</p>
@@ -266,599 +338,11 @@
 
         <small>Based on recorded database events · Last 7 days</small>
     </div>
-</section><footer>
+</section><footer class="soc-footer">
     KIWAHANG GLOBAL AI DEFENSE · Defensive monitoring prototype
 </footer>
 
-<script>
-
-
-let csrfToken = null;
-let refreshTimer = null;
-let requestVersion = 0;
-
-function showLogin() {
-    csrfToken = null;
-    requestVersion++;
-    clearDashboardData();
-    if (refreshTimer !== null) {
-        clearInterval(refreshTimer);
-        refreshTimer = null;
-    }
-    document.getElementById("authOverlay").hidden = false;
-    document.getElementById("logoutButton").hidden = true;
-}
-
-function startDashboard(token) {
-    requestVersion++;
-    csrfToken = token;
-    document.getElementById("authOverlay").hidden = true;
-    document.getElementById("logoutButton").hidden = false;
-
-    if (refreshTimer !== null) clearInterval(refreshTimer);
-    loadEvents();
-    refreshTimer = setInterval(loadEvents, 10000);
-}
-
-async function checkAuthSession() {
-    try {
-        const response = await fetch("/auth/session", {
-            credentials: "same-origin"
-        });
-        if (!response.ok) {
-            showLogin();
-            return;
-        }
-        const data = await response.json();
-        startDashboard(data.csrf_token);
-    } catch (error) {
-        showLogin();
-        document.getElementById("loginMessage").textContent =
-            "Could not verify session. Check the server.";
-    }
-}
-
-document.getElementById("loginForm").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const message = document.getElementById("loginMessage");
-    const username = document.getElementById("loginUsername").value;
-    const passwordInput = document.getElementById("loginPassword");
-    const password = passwordInput.value;
-
-    message.textContent = "Signing in...";
-
-    try {
-        const response = await fetch("/auth/login", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username, password })
-        });
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.detail || "Login failed.");
-        }
-
-        passwordInput.value = "";
-        message.textContent = "";
-        startDashboard(data.csrf_token);
-    } catch (error) {
-        passwordInput.value = "";
-        message.textContent = error.message;
-    }
-});
-
-document.getElementById("logoutButton").addEventListener("click", async () => {
-    try {
-        const response = await fetch("/auth/logout", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "X-CSRF-Token": csrfToken || "" }
-        });
-        if (!response.ok) throw new Error("Logout failed.");
-        showLogin();
-        document.getElementById("loginMessage").textContent = "You have logged out.";
-    } catch (error) {
-        document.getElementById("message").textContent = error.message;
-    }
-});
-
-let securityEvents = [];
-
-function clearDashboardData() {
-    securityEvents = [];
-
-    const values = {
-        total: "0", average: "0",
-        analyticsTotal: "0", analyticsRisk: "0/100",
-        analyticsDanger: "0",
-        critical: "0", high: "0", medium: "0", low: "0",
-        criticalPercent: "0%", highPercent: "0%",
-        mediumPercent: "0%", lowPercent: "0%"
-    };
-
-    Object.entries(values).forEach(([id, value]) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = value;
-    });
-
-    ["critical", "high", "medium", "low"].forEach(level => {
-        const bar = document.getElementById(level + "Bar");
-        if (bar) bar.style.width = "0%";
-    });
-
-    ["events", "alerts", "trendChart", "localThreatFeed"].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.replaceChildren();
-    });
-
-    document.getElementById("events").textContent =
-        "No security data displayed.";
-    document.getElementById("alerts").textContent =
-        "No security alerts displayed.";
-    document.getElementById("localThreatFeed").textContent =
-        "No local security events displayed.";
-
-    const search = document.getElementById("eventSearch");
-    if (search) search.value = "";
-
-    const filter = document.getElementById("severityFilter");
-    if (filter) filter.value = "all";
-}
-
-
-
-function renderEventList() {
-    const list = document.getElementById("events");
-    const severityFilter = document.getElementById("severityFilter");
-    const searchInput = document.getElementById("eventSearch");
-
-    const selectedSeverity = severityFilter.value;
-    const searchTerm = searchInput.value.trim().toLowerCase();
-
-    const filteredEvents = securityEvents.filter(event => {
-        const severity = String(event.severity || "low").toLowerCase();
-
-        const matchesSeverity =
-            selectedSeverity === "all" || severity === selectedSeverity;
-
-        const searchableText = [
-            event.event_type,
-            event.description,
-            event.source,
-            event.id,
-            event.risk_score,
-            event.severity,
-            event.created_at
-        ].join(" ").toLowerCase();
-
-        return matchesSeverity && searchableText.includes(searchTerm);
-    });
-
-    list.replaceChildren();
-
-    if (!filteredEvents.length) {
-        if (!securityEvents.length) {
-            list.textContent = "No security events recorded.";
-        } else if (searchTerm) {
-            list.textContent = "No events match your search and severity filter.";
-        } else {
-            list.textContent = "No " + selectedSeverity.toUpperCase() + " events found.";
-        }
-        return;
-    }
-
-    filteredEvents.forEach(event => {
-        const card = document.createElement("div");
-        card.className = "event";
-
-        const heading = document.createElement("strong");
-        heading.textContent = event.event_type || "Unknown event";
-
-        const severity = document.createElement("p");
-        severity.className = String(event.severity || "low").toLowerCase();
-        severity.textContent =
-            "Severity: " + String(event.severity || "low").toUpperCase();
-
-        const score = document.createElement("p");
-        score.textContent =
-            "Risk Score: " + (event.risk_score ?? 0) + "/100";
-
-        const description = document.createElement("p");
-        description.textContent = event.description || "";
-
-        const details = document.createElement("small");
-        details.textContent =
-            "Source: " + (event.source || "unknown") +
-            " · ID: " + event.id +
-            " · " + (event.created_at || "");
-
-        const investigateButton = document.createElement("button");
-        investigateButton.type = "button";
-        investigateButton.className = "investigate-button";
-        investigateButton.textContent = "Investigate";
-        investigateButton.addEventListener("click", () => {
-            openInvestigation(event.id);
-        });
-
-        card.append(
-            heading, severity, score, description, details,
-            investigateButton
-        );
-        list.appendChild(card);
-    });
-}
-
-
-let currentInvestigationId = null;
-
-async function openInvestigation(eventId) {
-    const panel = document.getElementById("investigationPanel");
-    const message = document.getElementById("investigationMessage");
-    const historyBox = document.getElementById("investigationHistory");
-
-    currentInvestigationId = eventId;
-    panel.hidden = false;
-    message.textContent = "Loading investigation...";
-    historyBox.textContent = "Loading history...";
-
-    try {
-        const response = await fetch(
-            "/events/" + encodeURIComponent(eventId) + "/investigation"
-        );
-
-        if (!response.ok) {
-            throw new Error("Could not load investigation details.");
-        }
-
-        const data = await response.json();
-        const item = data.investigation;
-
-        document.getElementById("investigationEventId").textContent =
-            item.id ?? "—";
-        document.getElementById("investigationEventType").textContent =
-            item.event_type || "Unknown";
-        document.getElementById("investigationSeverity").textContent =
-            String(item.severity || "unknown").toUpperCase();
-        document.getElementById("investigationDescription").textContent =
-            item.description || "No description available.";
-
-        document.getElementById("investigationStatus").value =
-            item.status || "New";
-        document.getElementById("investigationAssigned").value =
-            item.assigned_to || "";
-        document.getElementById("investigationSummary").value =
-            item.summary || "";
-        document.getElementById("investigationNote").value = "";
-
-        historyBox.replaceChildren();
-
-        if (!item.history || item.history.length === 0) {
-            historyBox.textContent = "No investigation history recorded.";
-        } else {
-            item.history.forEach(entry => {
-                const row = document.createElement("div");
-                row.className = "history-item";
-
-                const transition = document.createElement("strong");
-                const fieldLabels = {
-                    assigned_to: "Assigned Analyst",
-                    summary: "Investigation Summary"
-                };
-
-                if (entry.field_name === "assigned_to" ||
-                    entry.field_name === "summary") {
-                    transition.textContent =
-                        fieldLabels[entry.field_name] + " Updated";
-
-                    const details = document.createElement("p");
-                    details.textContent =
-                        "Previous: " + (entry.old_value || "Not set") +
-                        " | New: " + (entry.new_value || "Not set");
-                    row.append(transition, details);
-                } else {
-                    transition.textContent =
-                        (entry.old_status || "Initial") + " → " +
-                        entry.new_status;
-
-                    const note = document.createElement("p");
-                    note.textContent = entry.note || "No note provided.";
-                    row.append(transition, note);
-                }
-
-                const time = document.createElement("small");
-                time.textContent = entry.changed_at || "";
-
-                row.appendChild(time);
-                historyBox.appendChild(row);
-            });
-        }
-
-        message.textContent = "Investigation details loaded.";
-        panel.scrollIntoView({ behavior: "smooth", block: "start" });
-
-    } catch (error) {
-        message.textContent = error.message;
-        historyBox.textContent = "History could not be loaded.";
-    }
-}
-
-function closeInvestigation() {
-    document.getElementById("investigationPanel").hidden = true;
-    currentInvestigationId = null;
-}
-
-async function saveInvestigation() {
-    const message = document.getElementById("investigationMessage");
-
-    if (currentInvestigationId === null) {
-        message.textContent = "Open an event before saving.";
-        return;
-    }
-
-    const noteField = document.getElementById("investigationNote");
-    const note = noteField.value.trim();
-
-    if (note.length > 500) {
-        message.textContent = "Investigation note must be 500 characters or fewer.";
-        return;
-    }
-
-    const payload = {
-        status: document.getElementById("investigationStatus").value,
-        assigned_to: document.getElementById("investigationAssigned").value.trim() || null,
-        summary: document.getElementById("investigationSummary").value.trim() || null,
-        note: note || null
-    };
-
-    message.textContent = "Saving investigation...";
-
-    try {
-        const response = await fetch(
-            "/events/" + encodeURIComponent(currentInvestigationId) + "/investigation",
-            {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken || "" },
-                body: JSON.stringify(payload)
-            }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.detail || "Investigation update failed.");
-        }
-
-        message.textContent = "Investigation saved successfully.";
-        await openInvestigation(currentInvestigationId);
-
-    } catch (error) {
-        message.textContent = error.message;
-    }
-}
-
-function renderLocalThreatFeed(events) {
-    const feed = document.getElementById("localThreatFeed");
-    if (!feed) return;
-
-    feed.replaceChildren();
-
-    const latest = events.slice(0, 8);
-
-    if (!latest.length) {
-        const empty = document.createElement("p");
-        empty.textContent = "No local security events recorded.";
-        feed.appendChild(empty);
-        return;
-    }
-
-    latest.forEach(event => {
-        const level = String(event.severity || "low").toLowerCase();
-
-        const colors = {
-            critical: "#ef4444",
-            high: "#f97316",
-            medium: "#eab308",
-            low: "#22c55e"
-        };
-
-        const item = document.createElement("div");
-        item.style.cssText =
-            "margin:10px 0;padding:12px;" +
-            "background:#10223a;border-radius:8px;" +
-            "border-left:4px solid " + (colors[level] || "#64748b") + ";";
-
-        const heading = document.createElement("strong");
-        heading.textContent =
-            level.toUpperCase() + " · " +
-            (event.event_type || "Unknown event");
-
-        const detail = document.createElement("p");
-        detail.textContent =
-            "Source: " + (event.source || "Unknown") +
-            " · Risk: " + Number(event.risk_score || 0) + "/100";
-
-        const time = document.createElement("small");
-        time.textContent = "Recorded: " + (event.created_at || "Unknown");
-
-        item.append(heading, detail, time);
-        feed.appendChild(item);
-    });
-}
-
-async function loadEvents() {
-    const list = document.getElementById("events");
-    const alerts = document.getElementById("alerts");
-    const message = document.getElementById("message");
-    const currentRequest = ++requestVersion;
-
-    if (!csrfToken) {
-        clearDashboardData();
-        return;
-    }
-
-    message.textContent = "Loading security data...";
-
-    try {
-        const response = await fetch("/events");
-        if (currentRequest !== requestVersion) return;
-
-        if (response.status === 401) {
-            showLogin();
-            return;
-        }
-
-        if (!response.ok) throw new Error("API request failed");
-
-        const data = await response.json();
-        if (currentRequest !== requestVersion) return;
-        securityEvents = data.events || [];
-        const events = securityEvents;
-        renderLocalThreatFeed(events);
-const trendChart = document.getElementById("trendChart");
-trendChart.replaceChildren();
-
-const today = new Date();
-today.setHours(0, 0, 0, 0);
-
-const days = [];
-
-for (let i = 6; i >= 0; i--) {
-    const date = new Date(today);
-    date.setDate(today.getDate() - i);
-
-    const key =
-        date.getFullYear() + "-" +
-        String(date.getMonth() + 1).padStart(2, "0") + "-" +
-        String(date.getDate()).padStart(2, "0");
-
-    const count = events.filter(event =>
-        String(event.created_at || "").slice(0, 10) === key
-    ).length;
-
-    days.push({
-        label: date.toLocaleDateString("en", { weekday: "short" }),
-        count: count
-    });
-}
-
-const maxCount = Math.max(1, ...days.map(day => day.count));
-
-days.forEach(day => {
-    const column = document.createElement("div");
-    column.style.cssText =
-        "display:flex;flex-direction:column;align-items:center;flex:1;gap:6px;";
-
-    const value = document.createElement("small");
-    value.textContent = day.count;
-
-    const track = document.createElement("div");
-    track.style.cssText =
-        "height:110px;width:100%;display:flex;align-items:flex-end;" +
-        "background:#14243b;border-radius:8px;overflow:hidden;";
-
-    const bar = document.createElement("div");
-    bar.style.cssText =
-        "width:100%;background:linear-gradient(#22d3ee,#2563eb);" +
-        "border-radius:8px;min-height:" +
-        (day.count ? Math.max(5, day.count / maxCount * 100) : 0) + "px;";
-
-    const label = document.createElement("small");
-    label.textContent = day.label;
-
-    track.appendChild(bar);
-    column.append(value, track, label);
-    trendChart.appendChild(column);
-});
-        const counts = {
-            critical: 0,
-            high: 0,
-            medium: 0,
-            low: 0
-        };
-
-        let totalRisk = 0;
-
-        events.forEach(event => {
-            const level = String(event.severity || "low").toLowerCase();
-            if (Object.prototype.hasOwnProperty.call(counts, level)) {
-                counts[level]++;
-            }
-
-            totalRisk += Number(event.risk_score || 0);
-        });
-
-        const total = events.length;
-
-        document.getElementById("total").textContent = total;
-        document.getElementById("average").textContent =
-            total ? Math.round(totalRisk / total) + "/100" : "0";
-document.getElementById("analyticsTotal").textContent = total;
-
-document.getElementById("analyticsRisk").textContent =
-    total ? Math.round(totalRisk / total) + "/100" : "0/100";
-
-document.getElementById("analyticsDanger").textContent =
-    counts.critical + counts.high;
-        Object.keys(counts).forEach(level => {
-            document.getElementById(level).textContent = counts[level];
-
-            const percent = total
-                ? Math.round(counts[level] / total * 100)
-                : 0;
-
-            document.getElementById(level + "Bar").style.width = percent + "%";
-            document.getElementById(level + "Percent").textContent = percent + "%";
-        });
-
-        alerts.replaceChildren();
-
-        const dangerous = events.filter(event =>
-            ["critical", "high"].includes(
-                String(event.severity || "").toLowerCase()
-            )
-        );
-
-        if (!dangerous.length) {
-            alerts.textContent = "No critical or high threats detected.";
-        } else {
-            dangerous.forEach(event => {
-                const card = document.createElement("div");
-                card.className = "event";
-
-                const heading = document.createElement("strong");
-                heading.className = String(event.severity).toLowerCase();
-                heading.textContent =
-                    String(event.severity).toUpperCase() + " ALERT";
-
-                const detail = document.createElement("p");
-                detail.textContent =
-                    (event.event_type || "Unknown event") +
-                    " · Risk Score: " + (event.risk_score ?? 0) + "/100";
-
-                const time = document.createElement("small");
-                time.textContent = "Time: " + (event.created_at || "Unknown");
-
-                card.append(heading, detail, time);
-                alerts.appendChild(card);
-            });
-        }
-
-        renderEventList();
-
-        message.textContent = "Security data updated successfully.";
-
-    } catch (error) {
-        if (currentRequest !== requestVersion) return;
-        clearDashboardData();
-        list.textContent = "Could not load events. Check API server.";
-        message.textContent = error.message;
-    }
-}
-
-checkAuthSession();
-</script>
+<script src="/static/dashboard.js"></script>
 
 </body>
 </html>

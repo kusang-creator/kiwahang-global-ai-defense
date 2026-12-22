@@ -119,7 +119,139 @@ class TestInvestigationValidation(unittest.TestCase):
         self.assertIn("summary", update.__fields_set__)
         self.assertIsNone(update.assigned_to)
         self.assertIsNone(update.summary)
+class TestAdminLoginValidation(unittest.TestCase):
+    def test_valid_login_credentials(self):
+        from app.main import AdminLogin
 
+        login = AdminLogin(username="admin", password="secure-password")
+        self.assertEqual(login.username, "admin")
+        self.assertEqual(login.password, "secure-password")
 
+    def test_username_is_trimmed(self):
+        from app.main import AdminLogin
+
+        login = AdminLogin(username="  admin  ", password="secure-password")
+        self.assertEqual(login.username, "admin")
+
+    def test_whitespace_only_username_is_rejected(self):
+        from app.main import AdminLogin
+
+        with self.assertRaises(ValidationError):
+            AdminLogin(username="   ", password="secure-password")
+
+    def test_whitespace_only_password_is_rejected(self):
+        from app.main import AdminLogin
+
+        with self.assertRaises(ValidationError):
+            AdminLogin(username="admin", password="   ")
+
+    def test_password_surrounding_spaces_are_preserved(self):
+        from app.main import AdminLogin
+
+        login = AdminLogin(username="admin", password="  secure-password  ")
+        self.assertEqual(login.password, "  secure-password  ")
+
+    def test_empty_username_is_rejected(self):
+        from app.main import AdminLogin
+
+        with self.assertRaises(ValidationError):
+            AdminLogin(username="", password="secure-password")
+
+    def test_empty_password_is_rejected(self):
+        from app.main import AdminLogin
+
+        with self.assertRaises(ValidationError):
+            AdminLogin(username="admin", password="")
+
+    def test_username_over_max_length_is_rejected(self):
+        from app.main import AdminLogin
+
+        with self.assertRaises(ValidationError):
+            AdminLogin(username="a" * 101, password="secure-password")
+
+    def test_password_over_max_length_is_rejected(self):
+        from app.main import AdminLogin
+
+        with self.assertRaises(ValidationError):
+            AdminLogin(username="admin", password="a" * 201)
+
+    def test_missing_required_fields_are_rejected(self):
+        from app.main import AdminLogin
+
+        with self.assertRaises(ValidationError):
+            AdminLogin(username="admin")
+
+        with self.assertRaises(ValidationError):
+            AdminLogin(password="secure-password")
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestStrictStringValidation(unittest.TestCase):
+    def test_security_event_rejects_non_string_values(self):
+        cases = [
+            ("event_type", 123),
+            ("event_type", True),
+            ("description", 123),
+            ("description", False),
+            ("source", 123),
+            ("source", True),
+        ]
+
+        for field, value in cases:
+            with self.subTest(field=field, value=value):
+                data = {
+                    "event_type": "alert",
+                    "description": "test",
+                }
+                data[field] = value
+
+                with self.assertRaises(ValidationError):
+                    SecurityEvent(**data)
+
+    def test_investigation_rejects_non_string_optional_values(self):
+        cases = [
+            ("note", 123),
+            ("note", True),
+            ("assigned_to", 123),
+            ("assigned_to", False),
+            ("summary", 123),
+            ("summary", True),
+        ]
+
+        for field, value in cases:
+            with self.subTest(field=field, value=value):
+                with self.assertRaises(ValidationError):
+                    InvestigationUpdate(
+                        status="New",
+                        **{field: value},
+                    )
+
+    def test_investigation_still_accepts_explicit_null(self):
+        update = InvestigationUpdate(
+            status="New",
+            note=None,
+            assigned_to=None,
+            summary=None,
+        )
+
+        self.assertIsNone(update.note)
+        self.assertIsNone(update.assigned_to)
+        self.assertIsNone(update.summary)
+
+    def test_admin_login_rejects_non_string_values(self):
+        from app.main import AdminLogin
+
+        cases = [
+            ("username", 123, "secure-password"),
+            ("username", True, "secure-password"),
+            ("password", "admin", 123),
+            ("password", "admin", False),
+        ]
+
+        for field, first, second in cases:
+            with self.subTest(field=field):
+                data = {"username": first, "password": second}
+
+                with self.assertRaises(ValidationError):
+                    AdminLogin(**data)

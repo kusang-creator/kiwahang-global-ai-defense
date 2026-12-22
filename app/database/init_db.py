@@ -16,6 +16,27 @@ def initialize_database():
             )
         """)
 
+        # Add structured security-event fields without changing existing records.
+        event_columns = {
+            row["name"]
+            for row in connection.execute(
+                "PRAGMA table_info(security_events)"
+            ).fetchall()
+        }
+
+        event_migrations = {
+            "risk_score": "INTEGER",
+            "confidence_score": "INTEGER",
+            "matched_indicators": "TEXT",
+        }
+
+        for column, column_type in event_migrations.items():
+            if column not in event_columns:
+                connection.execute(
+                    f"ALTER TABLE security_events "
+                    f"ADD COLUMN {column} {column_type}"
+                )
+
         connection.execute("""
             CREATE TABLE IF NOT EXISTS event_investigations (
                 event_id INTEGER PRIMARY KEY,
@@ -70,14 +91,34 @@ def initialize_database():
         """)
 
         connection.execute("""
-            CREATE TABLE IF NOT EXISTS login_attempts (
+           CREATE TABLE IF NOT EXISTS login_attempts (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 client_key TEXT NOT NULL,
                 attempted_at INTEGER NOT NULL,
                 successful INTEGER NOT NULL DEFAULT 0
             )
         """)
+        columns = {
+            row["name"]
+            for row in connection.execute(
+                "PRAGMA table_info(login_attempts)"
+            ).fetchall()
+        }
 
+        if "status" not in columns:
+            connection.execute("""
+                ALTER TABLE login_attempts
+                ADD COLUMN status TEXT NOT NULL DEFAULT 'failed'
+                CHECK(status IN ('pending', 'failed', 'success'))
+            """)
+
+            connection.execute("""
+                UPDATE login_attempts
+                SET status = CASE
+                    WHEN successful = 1 THEN 'success'
+                    ELSE 'failed'
+                END
+            """)
         connection.execute("""
             CREATE INDEX IF NOT EXISTS idx_login_attempts_client_time
             ON login_attempts(client_key, attempted_at)

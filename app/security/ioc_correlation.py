@@ -50,11 +50,26 @@ def extract_indicators(text):
     for match in HASH_PATTERN.findall(text):
         add_indicator("hash", match)
 
-    for match in IPV6_PATTERN.findall(text):
-        add_indicator("ip", match)
+    # Do not extract an IP substring from CIDR notation.
+    cidr_spans = [
+        match.span()
+        for match in re.finditer(
+            r"(?<![\w.])(?:[0-9A-Fa-f:.]+)/\d{1,3}(?!\w)",
+            text,
+        )
+    ]
 
-    for match in IPV4_PATTERN.findall(text):
-        add_indicator("ip", match)
+    def overlaps_cidr(start, end):
+        return any(start < cidr_end and end > cidr_start
+                   for cidr_start, cidr_end in cidr_spans)
+
+    for match in IPV6_PATTERN.finditer(text):
+        if not overlaps_cidr(*match.span()):
+            add_indicator("ip", match.group())
+
+    for match in IPV4_PATTERN.finditer(text):
+        if not overlaps_cidr(*match.span()):
+            add_indicator("ip", match.group())
 
     for match in DOMAIN_PATTERN.findall(text):
         add_indicator("domain", match)
